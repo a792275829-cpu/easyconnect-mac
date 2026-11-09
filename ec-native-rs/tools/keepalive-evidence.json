@@ -1,0 +1,72 @@
+[
+  {
+    "evidence_id": "ev_e7443e1ecb7cfc5a1cadbb3ee8be7ff7bdc473cab20831dd6fd3d38123faa785",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec_extract/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "procedure": "0x100111f10",
+    "code": "\nvoid FUN_100111f10(byte *param_1,ulong param_2,undefined2 param_3)\n\n{\n  undefined2 uVar1;\n  undefined4 uVar2;\n  long lVar3;\n  \n  lVar3 = CSingleton<RuntimeInfo>::GetInstance();\n  if (param_1 != (byte *)0x0) {\n    _memset(param_1,0,param_2);\n    *param_1 = *param_1 & 0xf | 0x40;\n    *param_1 = *param_1 & 0xf0 | 5;\n    uVar1 = FUN_100112070(param_2 & 0xffff);\n    *(undefined2 *)(param_1 + 2) = uVar1;\n    param_1[4] = 0xbb;\n    param_1[5] = 0xaa;\n    param_1[8] = 0x40;\n    param_1[9] = 1;\n    uVar2 = CLinuxTun::GetVIP();\n    *(undefined4 *)(param_1 + 0xc) = uVar2;\n    *(undefined4 *)(param_1 + 0x10) = *(undefined4 *)(lVar3 + 0x10);\n    uVar1 = FUN_1001120c0(param_1,0x14);\n    *(undefined2 *)(param_1 + 10) = uVar1;\n    param_1[0x14] = 8;\n    *(undefined2 *)(param_1 + 0x18) = param_3;\n    param_1[0x1a] = 0x44;\n    param_1[0x1b] = 0x33;\n    _snprintf((char *)(param_1 + 0x1c),param_2 - 0x1c,\n              \"SANGFORSCSIPCLIENT%sL3VPNABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz9876543210ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba\"\n              ,lVar3 + 0x45);\n    uVar1 = FUN_1001120c0(param_1 + 0x14,param_2 - 0x14);\n    *(undefined2 *)(param_1 + 0x16) = uVar1;\n  }\n  return;\n}\n\n",
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ]
+  },
+  {
+    "evidence_id": "ev_280932f7702ab292afa37b04e8b5743385290c05867b4005acaa5eebc42edbf3",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec_extract/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "procedure": "0x100112150",
+    "code": "\nundefined1 FUN_100112150(long param_1,ulong param_2)\n\n{\n  short sVar1;\n  int *piVar2;\n  undefined1 local_9;\n  \n  piVar2 = (int *)CSingleton<RuntimeInfo>::GetInstance();\n  if (param_2 < 0x1c) {\n    local_9 = 0;\n  }\n  else if (*(char *)(param_1 + 9) == '\\x01') {\n    if (*(int *)(param_1 + 0x10) == *piVar2) {\n      sVar1 = FUN_100112070(*(undefined2 *)(param_1 + 2));\n      if (((sVar1 != 0x550) && (sVar1 = FUN_100112070(*(undefined2 *)(param_1 + 2)), sVar1 != 0x33))\n         && (sVar1 = FUN_100112070(*(undefined2 *)(param_1 + 2)), sVar1 != 0x4c)) {\n        return 0;\n      }\n      if (*(char *)(param_1 + 0x14) == '\\0') {\n        local_9 = 1;\n      }\n      else {\n        local_9 = 0;\n      }\n    }\n    else {\n      local_9 = 0;\n    }\n  }\n  else {\n    local_9 = 0;\n  }\n  return local_9;\n}\n\n",
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ]
+  },
+  {
+    "evidence_id": "ev_2a15ef691ba18bf56f03db0ae7aa3515a5475e0147b8d8dcd87146a121e02333",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec_extract/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "procedure": "0x1001105e0",
+    "code": "\nundefined4 FUN_1001105e0(long param_1)\n\n{\n  int iVar1;\n  long lVar2;\n  undefined4 local_6c;\n  undefined1 local_68;\n  undefined1 local_67;\n  undefined1 local_66;\n  undefined1 local_65;\n  int local_64;\n  undefined4 local_60;\n  undefined1 auStack_5c [76];\n  long local_10;\n  \n  local_10 = *(long *)PTR____stack_chk_guard_10023f330;\n  _memset(&local_68,0,0x58);\n  local_68 = 0x49;\n  local_67 = 0x50;\n  local_66 = 0x43;\n  local_65 = 0x50;\n  local_60 = 0;\n  local_64 = 0x58;\n  FUN_100111f10(auStack_5c,0x4c,0x5555);\n  lVar2 = CSingleton<RuntimeInfo>::GetInstance();\n  if (*(int *)(lVar2 + 4) == 0) {\n    FUN_10015c0b0(lVar2 + 0x68,auStack_5c,local_64 + -0xc);\n  }\n  else {\n    FUN_10015c410(auStack_5c,local_64 + -0xc);\n  }\n  iVar1 = FUN_100114490(param_1 + 0x24,&local_68,local_64,0);\n  if (iVar1 < 0) {\n    local_6c = 0xffffffff;\n  }\n  else {\n    local_6c = 0;\n  }\n  if (*(long *)PTR____stack_chk_guard_10023f330 == local_10) {\n    return local_6c;\n  }\n                    /* WARNING: Subroutine does not return */\n  ___stack_chk_fail();\n}\n\n",
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra Listing reports a terminal call at 0x100110791 to 0x100218ffe ___stack_chk_fail (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ]
+  }
+]

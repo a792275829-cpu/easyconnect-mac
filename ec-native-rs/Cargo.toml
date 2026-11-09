@@ -1,0 +1,16 @@
+[package]
+name = "ecnative-rs"
+version = "0.1.0"
+edition = "2021"
+description = "ECNative Rust 重写 —— Sangfor EasyConnect Apple Silicon 原生隧道客户端(研究/互操作实验)"
+
+[[bin]]
+name = "ecnative"
+path = "src/main.rs"
+
+# 零第三方依赖: 与 Swift 版保持同一哲学, 只依赖 std + macOS libSystem/libz
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true

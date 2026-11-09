@@ -1,0 +1,6 @@
+/target/
+/dist/
+/reports/
+.DS_Store
+__pycache__/
+*.py[cod]
