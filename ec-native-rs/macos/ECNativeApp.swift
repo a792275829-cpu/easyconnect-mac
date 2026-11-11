@@ -353,6 +353,15 @@ final class SessionModel: ObservableObject {
         case "log":
             guard let line = event["text"] as? String else { return }
             append(line)
+            if line.hasPrefix("[data-recovery] 开始") {
+                ready = false; channels.remove("t5"); channels.remove("t6")
+                if !stopping { phase = "正在恢复连接"; detail = "正在修复数据通道，保留现有 VPN 会话。" }
+            }
+            if line.hasPrefix("[data-recovery] 成功") {
+                ready = true; readySince = Date(); errorMessage = ""
+                channels.insert("t5"); channels.insert("t6")
+                if !stopping { phase = mode == "tun" ? "已连接" : "协议验证通过"; detail = "数据通道已恢复。" }
+            }
             if line.hasPrefix("[health-error]") {
                 ready = false
                 if !stopping { phase = "连接异常"; detail = "数据通道不可用，正在停止旧连接并准备恢复。" }

@@ -82,8 +82,12 @@ fn verify_existing_route(cidr: &str, iface: &str) -> Result<()> {
     verify_route_interface(&output, cidr, iface)
 }
 
-pub fn delete_route(cidr: &str) {
-    let _ = run("/sbin/route", &["delete", "-net", cidr]);
+pub fn delete_route(cidr: &str, iface: &str) {
+    if verify_existing_route(cidr, iface).is_ok() {
+        let _ = run("/sbin/route", &["delete", "-net", cidr, "-interface", iface]);
+    } else {
+        println!("[route] 跳过清理 {cidr}: 路由已变化或无法确认接口 {iface}");
+    }
 }
 
 // MARK: - 门户 DNS 映射(/etc/hosts 覆盖)

@@ -159,12 +159,17 @@ pub fn make_keepalive(session_token: &str, vip: u32, lan_ip: u32) -> Vec<u8> {
     encode(&inner)
 }
 
-/// 对应官方接收心跳判定，额外检查专有标记，避免吞掉普通 ICMP 回包。
+/// Official FUN_100112150 accepts ICMP echo replies to VIP with IP total
+/// lengths 0x33, 0x4c or 0x550, without requiring identifier/payload markers.
+/// Validate the complete IPv4 packet and fixed header layout before accessing
+/// those fields. Recognition alone must not confirm health without a sent probe.
 pub fn is_keepalive_reply(inner: &[u8], vip: u32) -> bool {
-    inner.len() == 76 && inner[0] == 0x45 && inner[9] == 1
-        && inner[16..20] == vip.to_be_bytes() && inner[20] == 0
-        && inner[24..28] == [0x55, 0x55, 0x44, 0x33]
-        && inner[28..46] == *b"SANGFORSCSIPCLIENT"
+    if inner.len() < 28 || inner[0] != 0x45 { return false; }
+    let total = u16::from_be_bytes([inner[2], inner[3]]) as usize;
+    matches!(total, 51 | 76 | 1360) && total == inner.len()
+        && u16::from_be_bytes([inner[6], inner[7]]) & 0x3fff == 0
+        && inner[9] == 1 && inner[16..20] == vip.to_be_bytes()
+        && inner[20] == 0 && inner[21] == 0
 }
 
 /// t0 命令隧道心跳: JJYY + type=3 + 零44B + 令牌@+0x34 (68B, 抓包 63602 证实)
@@ -298,7 +303,29 @@ mod tests {
         inner[20] = 0;
         assert!(is_keepalive_reply(&inner, 0x02000099));
         inner[24] ^= 1;
-        assert!(!is_keepalive_reply(&inner, 0x02000099));
+        assert!(is_keepalive_reply(&inner, 0x02000099)); // Official does not require a fixed identifier.
+    }
+
+    #[test]
+    fn official_reply_variants_without_payload_marker_are_accepted() {
+        for size in [51, 76, 1360] {
+            let mut inner = vec![0; size];
+            inner[0] = 0x45; inner[2..4].copy_from_slice(&(size as u16).to_be_bytes());
+            inner[9] = 1; inner[16..20].copy_from_slice(&[2, 0, 0, 153]);
+            assert!(is_keepalive_reply(&inner, 0x02000099));
+            assert!(!is_keepalive_reply(&inner, 0x02000098));
+            let mut bad = inner.clone(); bad[20] = 8; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            let mut bad = inner.clone(); bad[21] = 1; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            let mut bad = inner.clone(); bad[9] = 6; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            let mut bad = inner.clone(); bad[6] = 0x20; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            let mut bad = inner.clone(); bad[7] = 1; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            let mut bad = inner.clone(); bad[0] = 0x46; assert!(!is_keepalive_reply(&bad, 0x02000099));
+            inner.pop(); assert!(!is_keepalive_reply(&inner, 0x02000099));
+        }
+        for len in 0..28 { assert!(!is_keepalive_reply(&vec![0; len], 0)); }
+        let mut other = vec![0; 52]; other[0] = 0x45; other[9] = 1;
+        other[2..4].copy_from_slice(&52u16.to_be_bytes());
+        assert!(!is_keepalive_reply(&other, 0));
     }
 
     #[test]

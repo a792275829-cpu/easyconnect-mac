@@ -12,6 +12,10 @@ pub const MAGIC: [u8; 4] = [0x41, 0x41, 0x42, 0x42]; // "AABB"
 pub const DATA_HEADER_LEN: usize = 12;
 pub const HEARTBEAT_CMD: u32 = 15;
 pub const SEND_IP_CMD: u32 = 0;
+/// 服务器→客户端主动命令(rea-official-protocol-gaps-2026-11-11 §Q1, 跳转表 @0x10011b48c)
+pub const SERVER_RESET_CMD: u32 = 3;
+pub const SHUTDOWN_CMD: u32 = 8;
+pub const IPKICK_CMD: u32 = 14;
 
 pub fn u32be(b: &[u8], off: usize) -> u32 {
     u32::from_be_bytes([b[off], b[off + 1], b[off + 2], b[off + 3]])

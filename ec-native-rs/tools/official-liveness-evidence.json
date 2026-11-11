@@ -1,0 +1,561 @@
+[
+  {
+    "evidence_id": "ev_d97f51bf126e0cc9a7fb29902791890f1f6de1e55b5d69bd4abde52b194b7cc0",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x1001107a0"
+    },
+    "raw_result": {
+      "value": "\nvoid FUN_1001107a0(long param_1)\n\n{\n  long lVar1;\n  int iVar2;\n  time_t tVar3;\n  int *piVar4;\n  bool bVar5;\n  int local_20c;\n  byte local_1a9;\n  undefined8 local_198;\n  undefined8 local_190;\n  undefined8 local_188;\n  undefined8 local_170;\n  undefined8 local_168;\n  undefined8 local_160;\n  long local_158;\n  time_t local_150;\n  uint local_148 [32];\n  undefined8 local_c8;\n  undefined4 local_c0;\n  undefined4 local_b4;\n  int local_b0;\n  int local_ac;\n  int local_a8;\n  int local_a4;\n  long local_a0;\n  char *local_98;\n  char *local_90;\n  char *local_88;\n  char *local_80;\n  char *local_78;\n  char *local_70;\n  char *local_68;\n  char *local_60;\n  char *local_58;\n  char *local_50;\n  char *local_48;\n  char *local_40;\n  char *local_38;\n  char *local_30;\n  char *local_28;\n  char *local_20;\n  char *local_18;\n  char *local_10;\n  \n  *(undefined1 *)(param_1 + 0x58) = 1;\n  local_a4 = 0;\n  local_a8 = -1;\n  local_ac = -1;\n  local_b0 = -1;\n  local_b4 = 0;\n  local_a0 = param_1;\n  local_150 = _time((time_t *)0x0);\n  local_158 = CSingleton<RuntimeInfo>::GetInstance();\n  while( true ) {\n    while( true ) {\n      while( true ) {\n        local_1a9 = 0;\n        if ((*(byte *)(param_1 + 0x58) & 1) != 0) {\n          local_1a9 = FUN_10011e8a0(local_158);\n        }\n        if ((local_1a9 & 1) == 0) goto LAB_100110f28;\n        if ((*(int *)(param_1 + 0x24) != 0) && ((*(byte *)(local_158 + 0x892) & 1) != 0)) break;\n        *(undefined1 *)(local_158 + 0x894) = 0;\n        local_98 = \"1\";\n        local_88 = \"1\";\n        local_160 = 0;\n        local_168 = 0;\n        local_170 = 0;\n        local_90 = (char *)&local_170;\n        local_80 = (char *)&local_170;\n        local_78 = (char *)&local_170;\n        local_70 = (char *)&local_170;\n        local_68 = (char *)&local_170;\n        local_60 = (char *)&local_170;\n        local_58 = (char *)&local_170;\n        std::char_traits<char>::length(\"1\");\n        std::string::__init((char *)&local_170,0x10022b427);\n        FUN_100016aa0(&local_170);\n        std::string::~string((string *)&local_170);\n        iVar2 = FUN_10010fac0(param_1);\n        if (iVar2 < 0) {\n          _sleep(1);\n        }\n        else {\n          *(undefined1 *)(local_158 + 0x894) = 1;\n          if ((*(byte *)(local_158 + 0x895) & 1) != 0) {\n            local_50 = \"2\";\n            local_40 = \"2\";\n            local_188 = 0;\n            local_190 = 0;\n            local_198 = 0;\n            local_48 = (char *)&local_198;\n            local_38 = (char *)&local_198;\n            local_30 = (char *)&local_198;\n            local_28 = (char *)&local_198;\n            local_20 = (char *)&local_198;\n            local_18 = (char *)&local_198;\n            local_10 = (char *)&local_198;\n            std::char_traits<char>::length(\"2\");\n            std::string::__init((char *)&local_198,0x10022b429);\n            FUN_100016aa0(&local_198);\n            std::string::~string((string *)&local_198);\n          }\n        }\n      }\n      tVar3 = _time((time_t *)0x0);\n      if (0x1e < tVar3 - local_150) {\n        if (DAT_100243c00 != 0) {\n          FUN_10015d740(DAT_100243c00,3,\"[L3VPN]%s:%s:%d\\tTcpSendThread::send heartbeat\\n\",\n                        \"SendThread.cpp\",\"Run\",0x121);\n        }\n        iVar2 = FUN_1001105e0(param_1);\n        lVar1 = DAT_100243c00;\n        if ((iVar2 < 0) && (DAT_100243c00 != 0)) {\n          piVar4 = ___error();\n          FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpSendThread::send heartbeat failed %d\\n\\n\",\n                        \"SendThread.cpp\",\"Run\",0x124,*piVar4);\n        }\n        local_150 = _time((time_t *)0x0);\n      }\n      local_a8 = CLinuxTun::GetFd();\n      local_b0 = CIPCNotify<CPipeIPC>::GetReadHandle();\n      if ((-1 < local_a8) && (-1 < local_b0)) break;\n      FUN_100110f50(param_1);\n      _sleep(1);\n    }\n    _memset(local_148,0,0x80);\n    local_148[(ulong)(long)local_a8 >> 5] =\n         (uint)(1L << ((byte)local_a8 & 0x1f)) | local_148[(ulong)(long)local_a8 >> 5];\n    local_148[(ulong)(long)local_b0 >> 5] =\n         (uint)(1L << ((byte)local_b0 & 0x1f)) | local_148[(ulong)(long)local_b0 >> 5];\n    if (local_b0 < local_a8) {\n      local_20c = local_a8;\n    }\n    else {\n      local_20c = local_b0;\n    }\n    local_ac = local_20c;\n    local_c8 = 1;\n    local_c0 = 0;\n    do {\n      local_a4 = _select_1050(local_ac + 1,local_148,0,0,&local_c8);\n      bVar5 = false;\n      if (local_a4 < 0) {\n        piVar4 = ___error();\n        bVar5 = *piVar4 == 4;\n      }\n      lVar1 = DAT_100243c00;\n    } while (bVar5);\n    if (local_a4 < 0) break;\n    if (local_a4 != 0) {\n      iVar2 = FUN_100110f70(local_a8);\n      if (iVar2 == 0) {\n        iVar2 = FUN_100110f70(local_b0,local_148);\n        if (iVar2 == 0) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,2,\n                          \"[L3VPN]%s:%s:%d\\tTcpSendThread::Run select error, no event\\n\\n\",\n                          \"SendThread.cpp\",\"Run\",0x15f);\n          }\n          goto LAB_100110f28;\n        }\n        local_a4 = CIPCNotify<CPipeIPC>::Read((void *)(param_1 + 0x40),(ulong)&local_b4);\n        if (local_a4 < 0) {\n          _sleep(1);\n        }\n      }\n      else {\n        iVar2 = FUN_100110310(param_1);\n        if (iVar2 < 0) {\n          FUN_100110f50(param_1);\n        }\n      }\n    }\n  }\n  if (DAT_100243c00 != 0) {\n    piVar4 = ___error();\n    FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpSendThread::Run select failed %d\\n\\n\",\n                  \"SendThread.cpp\",\"Run\",0x13d,*piVar4);\n  }\nLAB_100110f28:\n  FUN_10011e580(local_158);\n  return;\n}\n\n",
+      "limitations": []
+    },
+    "normalized_result": "\nvoid FUN_1001107a0(long param_1)\n\n{\n  long lVar1;\n  int iVar2;\n  time_t tVar3;\n  int *piVar4;\n  bool bVar5;\n  int local_20c;\n  byte local_1a9;\n  undefined8 local_198;\n  undefined8 local_190;\n  undefined8 local_188;\n  undefined8 local_170;\n  undefined8 local_168;\n  undefined8 local_160;\n  long local_158;\n  time_t local_150;\n  uint local_148 [32];\n  undefined8 local_c8;\n  undefined4 local_c0;\n  undefined4 local_b4;\n  int local_b0;\n  int local_ac;\n  int local_a8;\n  int local_a4;\n  long local_a0;\n  char *local_98;\n  char *local_90;\n  char *local_88;\n  char *local_80;\n  char *local_78;\n  char *local_70;\n  char *local_68;\n  char *local_60;\n  char *local_58;\n  char *local_50;\n  char *local_48;\n  char *local_40;\n  char *local_38;\n  char *local_30;\n  char *local_28;\n  char *local_20;\n  char *local_18;\n  char *local_10;\n  \n  *(undefined1 *)(param_1 + 0x58) = 1;\n  local_a4 = 0;\n  local_a8 = -1;\n  local_ac = -1;\n  local_b0 = -1;\n  local_b4 = 0;\n  local_a0 = param_1;\n  local_150 = _time((time_t *)0x0);\n  local_158 = CSingleton<RuntimeInfo>::GetInstance();\n  while( true ) {\n    while( true ) {\n      while( true ) {\n        local_1a9 = 0;\n        if ((*(byte *)(param_1 + 0x58) & 1) != 0) {\n          local_1a9 = FUN_10011e8a0(local_158);\n        }\n        if ((local_1a9 & 1) == 0) goto LAB_100110f28;\n        if ((*(int *)(param_1 + 0x24) != 0) && ((*(byte *)(local_158 + 0x892) & 1) != 0)) break;\n        *(undefined1 *)(local_158 + 0x894) = 0;\n        local_98 = \"1\";\n        local_88 = \"1\";\n        local_160 = 0;\n        local_168 = 0;\n        local_170 = 0;\n        local_90 = (char *)&local_170;\n        local_80 = (char *)&local_170;\n        local_78 = (char *)&local_170;\n        local_70 = (char *)&local_170;\n        local_68 = (char *)&local_170;\n        local_60 = (char *)&local_170;\n        local_58 = (char *)&local_170;\n        std::char_traits<char>::length(\"1\");\n        std::string::__init((char *)&local_170,0x10022b427);\n        FUN_100016aa0(&local_170);\n        std::string::~string((string *)&local_170);\n        iVar2 = FUN_10010fac0(param_1);\n        if (iVar2 < 0) {\n          _sleep(1);\n        }\n        else {\n          *(undefined1 *)(local_158 + 0x894) = 1;\n          if ((*(byte *)(local_158 + 0x895) & 1) != 0) {\n            local_50 = \"2\";\n            local_40 = \"2\";\n            local_188 = 0;\n            local_190 = 0;\n            local_198 = 0;\n            local_48 = (char *)&local_198;\n            local_38 = (char *)&local_198;\n            local_30 = (char *)&local_198;\n            local_28 = (char *)&local_198;\n            local_20 = (char *)&local_198;\n            local_18 = (char *)&local_198;\n            local_10 = (char *)&local_198;\n            std::char_traits<char>::length(\"2\");\n            std::string::__init((char *)&local_198,0x10022b429);\n            FUN_100016aa0(&local_198);\n            std::string::~string((string *)&local_198);\n          }\n        }\n      }\n      tVar3 = _time((time_t *)0x0);\n      if (0x1e < tVar3 - local_150) {\n        if (DAT_100243c00 != 0) {\n          FUN_10015d740(DAT_100243c00,3,\"[L3VPN]%s:%s:%d\\tTcpSendThread::send heartbeat\\n\",\n                        \"SendThread.cpp\",\"Run\",0x121);\n        }\n        iVar2 = FUN_1001105e0(param_1);\n        lVar1 = DAT_100243c00;\n        if ((iVar2 < 0) && (DAT_100243c00 != 0)) {\n          piVar4 = ___error();\n          FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpSendThread::send heartbeat failed %d\\n\\n\",\n                        \"SendThread.cpp\",\"Run\",0x124,*piVar4);\n        }\n        local_150 = _time((time_t *)0x0);\n      }\n      local_a8 = CLinuxTun::GetFd();\n      local_b0 = CIPCNotify<CPipeIPC>::GetReadHandle();\n      if ((-1 < local_a8) && (-1 < local_b0)) break;\n      FUN_100110f50(param_1);\n      _sleep(1);\n    }\n    _memset(local_148,0,0x80);\n    local_148[(ulong)(long)local_a8 >> 5] =\n         (uint)(1L << ((byte)local_a8 & 0x1f)) | local_148[(ulong)(long)local_a8 >> 5];\n    local_148[(ulong)(long)local_b0 >> 5] =\n         (uint)(1L << ((byte)local_b0 & 0x1f)) | local_148[(ulong)(long)local_b0 >> 5];\n    if (local_b0 < local_a8) {\n      local_20c = local_a8;\n    }\n    else {\n      local_20c = local_b0;\n    }\n    local_ac = local_20c;\n    local_c8 = 1;\n    local_c0 = 0;\n    do {\n      local_a4 = _select_1050(local_ac + 1,local_148,0,0,&local_c8);\n      bVar5 = false;\n      if (local_a4 < 0) {\n        piVar4 = ___error();\n        bVar5 = *piVar4 == 4;\n      }\n      lVar1 = DAT_100243c00;\n    } while (bVar5);\n    if (local_a4 < 0) break;\n    if (local_a4 != 0) {\n      iVar2 = FUN_100110f70(local_a8);\n      if (iVar2 == 0) {\n        iVar2 = FUN_100110f70(local_b0,local_148);\n        if (iVar2 == 0) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,2,\n                          \"[L3VPN]%s:%s:%d\\tTcpSendThread::Run select error, no event\\n\\n\",\n                          \"SendThread.cpp\",\"Run\",0x15f);\n          }\n          goto LAB_100110f28;\n        }\n        local_a4 = CIPCNotify<CPipeIPC>::Read((void *)(param_1 + 0x40),(ulong)&local_b4);\n        if (local_a4 < 0) {\n          _sleep(1);\n        }\n      }\n      else {\n        iVar2 = FUN_100110310(param_1);\n        if (iVar2 < 0) {\n          FUN_100110f50(param_1);\n        }\n      }\n    }\n  }\n  if (DAT_100243c00 != 0) {\n    piVar4 = ___error();\n    FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpSendThread::Run select failed %d\\n\\n\",\n                  \"SendThread.cpp\",\"Run\",0x13d,*piVar4);\n  }\nLAB_100110f28:\n  FUN_10011e580(local_158);\n  return;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_396b824871121f530aef56bacbc1e5a62c98743e8ce2c5cfd52dba1235042e10",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x100109e10"
+    },
+    "raw_result": {
+      "value": "\nundefined4 FUN_100109e10(long param_1)\n\n{\n  int iVar1;\n  ulong uVar2;\n  ulong local_cd8;\n  uint local_ccc;\n  long local_cc8;\n  char *local_cc0;\n  uint local_cb8;\n  undefined1 local_cb1;\n  long local_cb0;\n  undefined4 local_ca8;\n  char local_ca4;\n  char local_ca3;\n  char local_ca2;\n  char local_ca1;\n  uint local_ca0;\n  undefined1 local_c98 [1600];\n  char local_658 [4];\n  int local_654;\n  undefined1 auStack_64c [1596];\n  long local_10;\n  \n  local_10 = *(long *)PTR____stack_chk_guard_10023f330;\n  local_cb1 = 0;\n  local_cb8 = 0xc;\n  local_cc0 = (char *)0x0;\n  local_cb0 = param_1;\n  local_cc8 = CSingleton<RuntimeInfo>::GetInstance();\n  local_ccc = FUN_10015b770(*(undefined8 *)(param_1 + 0x38));\n  if (local_cb8 < local_ccc) {\n    FUN_10015b3d0(*(undefined8 *)(param_1 + 0x38),&local_ca4,local_cb8);\n    local_cc0 = &local_ca4;\n    if ((((local_ca4 != 'I') || (local_ca3 != 'P')) || (local_ca2 != 'C')) ||\n       (((local_ca1 != 'P' || (0x640 < (int)local_ca0)) || (local_ca0 < local_cb8)))) {\n      local_ca8 = 0xffffffff;\n      goto LAB_10010a195;\n    }\n    if (local_ca0 <= local_ccc) {\n      local_cd8 = 0x640;\n      FUN_10015b1f0(*(undefined8 *)(param_1 + 0x38),local_658,local_ca0);\n      local_cc0 = local_658;\n      if (*(int *)(local_cc8 + 4) == 0) {\n        FUN_10015c0b0(local_cc8 + 0x470,auStack_64c,local_654 - local_cb8);\n      }\n      else {\n        FUN_10015c410(auStack_64c,local_654 - local_cb8);\n      }\n      iVar1 = FUN_10010f6e0(*(undefined4 *)(local_cc0 + 8),local_cc0 + 0xc,\n                            *(int *)(local_cc0 + 4) - local_cb8,local_c98,&local_cd8);\n      local_cb1 = iVar1 != 0;\n      if ((bool)local_cb1) {\n        uVar2 = FUN_100112150(local_c98,local_cd8);\n        if ((uVar2 & 1) != 0) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,3,\"[L3VPN]%s:%s:%d\\tTcpRecvThread::recv heartbeat\\n\",\n                          \"RecvThread.cpp\",\"_WriteToTun\",0xc0);\n          }\n          *(undefined8 *)(param_1 + 0x68) = 0;\n        }\n        *(int *)(local_cc8 + 0x8d0) = *(int *)(local_cc8 + 0x8d0) + (int)local_cd8;\n        iVar1 = FUN_10010ec60(*(undefined8 *)(local_cc8 + 0x878),local_c98,local_cd8 & 0xffffffff);\n        if (0 < iVar1) {\n          *(int *)(local_cc8 + 0x8c8) = iVar1 + *(int *)(local_cc8 + 0x8c8);\n        }\n        local_ca8 = 1;\n      }\n      else {\n        local_ca8 = 0;\n      }\n      goto LAB_10010a195;\n    }\n  }\n  local_ca8 = 0;\nLAB_10010a195:\n  if (*(long *)PTR____stack_chk_guard_10023f330 != local_10) {\n                    /* WARNING: Subroutine does not return */\n    ___stack_chk_fail();\n  }\n  return local_ca8;\n}\n\n",
+      "limitations": [
+        "Ghidra Listing reports a terminal call at 0x10010a1c7 to 0x100218ffe ___stack_chk_fail (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return."
+      ]
+    },
+    "normalized_result": "\nundefined4 FUN_100109e10(long param_1)\n\n{\n  int iVar1;\n  ulong uVar2;\n  ulong local_cd8;\n  uint local_ccc;\n  long local_cc8;\n  char *local_cc0;\n  uint local_cb8;\n  undefined1 local_cb1;\n  long local_cb0;\n  undefined4 local_ca8;\n  char local_ca4;\n  char local_ca3;\n  char local_ca2;\n  char local_ca1;\n  uint local_ca0;\n  undefined1 local_c98 [1600];\n  char local_658 [4];\n  int local_654;\n  undefined1 auStack_64c [1596];\n  long local_10;\n  \n  local_10 = *(long *)PTR____stack_chk_guard_10023f330;\n  local_cb1 = 0;\n  local_cb8 = 0xc;\n  local_cc0 = (char *)0x0;\n  local_cb0 = param_1;\n  local_cc8 = CSingleton<RuntimeInfo>::GetInstance();\n  local_ccc = FUN_10015b770(*(undefined8 *)(param_1 + 0x38));\n  if (local_cb8 < local_ccc) {\n    FUN_10015b3d0(*(undefined8 *)(param_1 + 0x38),&local_ca4,local_cb8);\n    local_cc0 = &local_ca4;\n    if ((((local_ca4 != 'I') || (local_ca3 != 'P')) || (local_ca2 != 'C')) ||\n       (((local_ca1 != 'P' || (0x640 < (int)local_ca0)) || (local_ca0 < local_cb8)))) {\n      local_ca8 = 0xffffffff;\n      goto LAB_10010a195;\n    }\n    if (local_ca0 <= local_ccc) {\n      local_cd8 = 0x640;\n      FUN_10015b1f0(*(undefined8 *)(param_1 + 0x38),local_658,local_ca0);\n      local_cc0 = local_658;\n      if (*(int *)(local_cc8 + 4) == 0) {\n        FUN_10015c0b0(local_cc8 + 0x470,auStack_64c,local_654 - local_cb8);\n      }\n      else {\n        FUN_10015c410(auStack_64c,local_654 - local_cb8);\n      }\n      iVar1 = FUN_10010f6e0(*(undefined4 *)(local_cc0 + 8),local_cc0 + 0xc,\n                            *(int *)(local_cc0 + 4) - local_cb8,local_c98,&local_cd8);\n      local_cb1 = iVar1 != 0;\n      if ((bool)local_cb1) {\n        uVar2 = FUN_100112150(local_c98,local_cd8);\n        if ((uVar2 & 1) != 0) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,3,\"[L3VPN]%s:%s:%d\\tTcpRecvThread::recv heartbeat\\n\",\n                          \"RecvThread.cpp\",\"_WriteToTun\",0xc0);\n          }\n          *(undefined8 *)(param_1 + 0x68) = 0;\n        }\n        *(int *)(local_cc8 + 0x8d0) = *(int *)(local_cc8 + 0x8d0) + (int)local_cd8;\n        iVar1 = FUN_10010ec60(*(undefined8 *)(local_cc8 + 0x878),local_c98,local_cd8 & 0xffffffff);\n        if (0 < iVar1) {\n          *(int *)(local_cc8 + 0x8c8) = iVar1 + *(int *)(local_cc8 + 0x8c8);\n        }\n        local_ca8 = 1;\n      }\n      else {\n        local_ca8 = 0;\n      }\n      goto LAB_10010a195;\n    }\n  }\n  local_ca8 = 0;\nLAB_10010a195:\n  if (*(long *)PTR____stack_chk_guard_10023f330 != local_10) {\n                    /* WARNING: Subroutine does not return */\n    ___stack_chk_fail();\n  }\n  return local_ca8;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra Listing reports a terminal call at 0x10010a1c7 to 0x100218ffe ___stack_chk_fail (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_38ded03e0ce9ce8d1c98c809f54af4ba011fe034618e92eaf9eeda8632e6ed61",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x10010b7c0"
+    },
+    "raw_result": {
+      "value": "\nundefined4 FUN_10010b7c0(long param_1)\n\n{\n  int iVar1;\n  long lVar2;\n  ulong uVar3;\n  ulong local_cb8;\n  int local_cac;\n  long local_ca8;\n  undefined4 local_c9c;\n  undefined1 local_c98 [1600];\n  char local_658;\n  char local_657;\n  char local_656;\n  char local_655;\n  uint local_654;\n  undefined4 local_650;\n  undefined1 auStack_64c [1596];\n  long local_10;\n  \n  local_10 = *(long *)PTR____stack_chk_guard_10023f330;\n  local_cac = 0;\n  local_cb8 = 0x640;\n  local_ca8 = param_1;\n  lVar2 = CSingleton<RuntimeInfo>::GetInstance();\n  local_cac = FUN_10011b900(param_1 + 0x40,&local_658,0x640);\n  if (local_cac < 0) {\n    local_c9c = 0xffffffff;\n  }\n  else if (local_cac == 0) {\n    local_c9c = 0;\n  }\n  else {\n    if ((*(byte *)(lVar2 + 0x897) & 1) == 0) {\n      *(undefined1 *)(lVar2 + 0x897) = 1;\n    }\n    if ((((local_658 == 'I') && (local_657 == 'P')) && (local_656 == 'C')) &&\n       (((local_655 == 'P' && ((int)local_654 < 0x641)) && (0xb < local_654)))) {\n      FUN_10015c410(auStack_64c,local_654 - 0xc);\n      iVar1 = FUN_10010f6e0(local_650,auStack_64c,local_654 - 0xc,local_c98,&local_cb8);\n      if (iVar1 == 0) {\n        local_c9c = 0;\n      }\n      else {\n        uVar3 = FUN_100112150(local_c98,local_cb8);\n        if ((uVar3 & 1) == 0) {\n          local_cac = FUN_10010ec60(*(undefined8 *)(lVar2 + 0x878),local_c98,local_cb8 & 0xffffffff)\n          ;\n          if (local_cac < 0) {\n            local_c9c = 0xffffffff;\n          }\n          else {\n            local_c9c = 0;\n          }\n        }\n        else {\n          local_c9c = 0;\n        }\n      }\n    }\n    else {\n      local_c9c = 0;\n    }\n  }\n  if (*(long *)PTR____stack_chk_guard_10023f330 == local_10) {\n    return local_c9c;\n  }\n                    /* WARNING: Subroutine does not return */\n  ___stack_chk_fail();\n}\n\n",
+      "limitations": [
+        "Ghidra Listing reports a terminal call at 0x10010ba91 to 0x100218ffe ___stack_chk_fail (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return."
+      ]
+    },
+    "normalized_result": "\nundefined4 FUN_10010b7c0(long param_1)\n\n{\n  int iVar1;\n  long lVar2;\n  ulong uVar3;\n  ulong local_cb8;\n  int local_cac;\n  long local_ca8;\n  undefined4 local_c9c;\n  undefined1 local_c98 [1600];\n  char local_658;\n  char local_657;\n  char local_656;\n  char local_655;\n  uint local_654;\n  undefined4 local_650;\n  undefined1 auStack_64c [1596];\n  long local_10;\n  \n  local_10 = *(long *)PTR____stack_chk_guard_10023f330;\n  local_cac = 0;\n  local_cb8 = 0x640;\n  local_ca8 = param_1;\n  lVar2 = CSingleton<RuntimeInfo>::GetInstance();\n  local_cac = FUN_10011b900(param_1 + 0x40,&local_658,0x640);\n  if (local_cac < 0) {\n    local_c9c = 0xffffffff;\n  }\n  else if (local_cac == 0) {\n    local_c9c = 0;\n  }\n  else {\n    if ((*(byte *)(lVar2 + 0x897) & 1) == 0) {\n      *(undefined1 *)(lVar2 + 0x897) = 1;\n    }\n    if ((((local_658 == 'I') && (local_657 == 'P')) && (local_656 == 'C')) &&\n       (((local_655 == 'P' && ((int)local_654 < 0x641)) && (0xb < local_654)))) {\n      FUN_10015c410(auStack_64c,local_654 - 0xc);\n      iVar1 = FUN_10010f6e0(local_650,auStack_64c,local_654 - 0xc,local_c98,&local_cb8);\n      if (iVar1 == 0) {\n        local_c9c = 0;\n      }\n      else {\n        uVar3 = FUN_100112150(local_c98,local_cb8);\n        if ((uVar3 & 1) == 0) {\n          local_cac = FUN_10010ec60(*(undefined8 *)(lVar2 + 0x878),local_c98,local_cb8 & 0xffffffff)\n          ;\n          if (local_cac < 0) {\n            local_c9c = 0xffffffff;\n          }\n          else {\n            local_c9c = 0;\n          }\n        }\n        else {\n          local_c9c = 0;\n        }\n      }\n    }\n    else {\n      local_c9c = 0;\n    }\n  }\n  if (*(long *)PTR____stack_chk_guard_10023f330 == local_10) {\n    return local_c9c;\n  }\n                    /* WARNING: Subroutine does not return */\n  ___stack_chk_fail();\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra Listing reports a terminal call at 0x10010ba91 to 0x100218ffe ___stack_chk_fail (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_1b1497e77eb4c3a490f42c30b4e924306740d0749657f6e37c40fd27660ecaa7",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x10010a300"
+    },
+    "raw_result": {
+      "value": "\nvoid FUN_10010a300(long param_1)\n\n{\n  long lVar1;\n  int iVar2;\n  int *piVar3;\n  bool bVar4;\n  int local_204;\n  byte local_1a9;\n  undefined8 local_198;\n  undefined8 local_190;\n  undefined8 local_188;\n  undefined8 local_170;\n  undefined8 local_168;\n  undefined8 local_160;\n  int local_154;\n  uint local_150 [32];\n  undefined8 local_d0;\n  undefined4 local_c8;\n  undefined4 local_bc;\n  int local_b8;\n  int local_b4;\n  int local_b0;\n  int local_ac;\n  long local_a8;\n  long local_a0;\n  char *local_98;\n  char *local_90;\n  char *local_88;\n  char *local_80;\n  char *local_78;\n  char *local_70;\n  char *local_68;\n  char *local_60;\n  char *local_58;\n  char *local_50;\n  char *local_48;\n  char *local_40;\n  char *local_38;\n  char *local_30;\n  char *local_28;\n  char *local_20;\n  char *local_18;\n  char *local_10;\n  \n  *(undefined1 *)(param_1 + 0x60) = 1;\n  local_a0 = param_1;\n  local_a8 = CSingleton<RuntimeInfo>::GetInstance();\n  local_ac = 0;\n  local_b0 = -1;\n  local_b4 = -1;\n  local_b8 = -1;\n  local_bc = 0;\n  *(undefined8 *)(param_1 + 0x68) = 0;\n  local_154 = 0;\n  while( true ) {\n    while( true ) {\n      do {\n        while( true ) {\n          while( true ) {\n            local_1a9 = 0;\n            if ((*(byte *)(param_1 + 0x60) & 1) != 0) {\n              local_1a9 = FUN_10011e8a0(local_a8);\n            }\n            if ((local_1a9 & 1) == 0) goto LAB_10010ab06;\n            if (((*(int *)(param_1 + 0x24) != 0) && ((*(byte *)(local_a8 + 0x893) & 1) != 0)) &&\n               (local_154 < 0x3d)) break;\n            *(undefined1 *)(local_a8 + 0x895) = 0;\n            local_98 = \"1\";\n            local_88 = \"1\";\n            local_160 = 0;\n            local_168 = 0;\n            local_170 = 0;\n            local_90 = (char *)&local_170;\n            local_80 = (char *)&local_170;\n            local_78 = (char *)&local_170;\n            local_70 = (char *)&local_170;\n            local_68 = (char *)&local_170;\n            local_60 = (char *)&local_170;\n            local_58 = (char *)&local_170;\n            std::char_traits<char>::length(\"1\");\n            std::string::__init((char *)&local_170,0x10022b427);\n            FUN_100016aa0(&local_170);\n            std::string::~string((string *)&local_170);\n            iVar2 = FUN_1001092c0(param_1);\n            if (iVar2 < 0) {\n              _sleep(1);\n            }\n            else {\n              *(undefined1 *)(local_a8 + 0x895) = 1;\n              if ((*(byte *)(local_a8 + 0x894) & 1) != 0) {\n                local_50 = \"2\";\n                local_40 = \"2\";\n                local_188 = 0;\n                local_190 = 0;\n                local_198 = 0;\n                local_48 = (char *)&local_198;\n                local_38 = (char *)&local_198;\n                local_30 = (char *)&local_198;\n                local_28 = (char *)&local_198;\n                local_20 = (char *)&local_198;\n                local_18 = (char *)&local_198;\n                local_10 = (char *)&local_198;\n                std::char_traits<char>::length(\"2\");\n                std::string::__init((char *)&local_198,0x10022b429);\n                FUN_100016aa0(&local_198);\n                std::string::~string((string *)&local_198);\n              }\n              local_154 = 0;\n            }\n          }\n          if (0x3c < *(long *)(param_1 + 0x68)) {\n            if (*(long *)(local_a8 + 0x898) != 0) {\n              FUN_100110200(*(undefined8 *)(local_a8 + 0x898));\n            }\n            *(undefined8 *)(param_1 + 0x68) = 0;\n          }\n          local_ac = FUN_100109e10(param_1);\n          if (-1 < local_ac) break;\n          FUN_10010ab30(param_1);\n        }\n      } while (local_ac != 0);\n      iVar2 = FUN_10015b700(*(undefined8 *)(param_1 + 0x38));\n      if (iVar2 == 0) {\n        FUN_10010a1d0(param_1);\n      }\n      local_b4 = TcpSocket::GetFd();\n      local_b8 = CIPCNotify<CPipeIPC>::GetReadHandle();\n      if ((-1 < local_b4) && (-1 < local_b8)) break;\n      FUN_10010ab30(param_1);\n      _sleep(1);\n    }\n    _memset(local_150,0,0x80);\n    local_150[(ulong)(long)local_b4 >> 5] =\n         (uint)(1L << ((byte)local_b4 & 0x1f)) | local_150[(ulong)(long)local_b4 >> 5];\n    if (local_b8 < 0) {\n      local_b0 = local_b4;\n    }\n    else {\n      local_150[(ulong)(long)local_b8 >> 5] =\n           (uint)(1L << ((byte)local_b8 & 0x1f)) | local_150[(ulong)(long)local_b8 >> 5];\n      if (local_b8 < local_b4) {\n        local_204 = local_b4;\n      }\n      else {\n        local_204 = local_b8;\n      }\n      local_b0 = local_204;\n    }\n    local_d0 = 1;\n    local_c8 = 0;\n    do {\n      local_ac = _select_1050(local_b0 + 1,local_150,0,0,&local_d0);\n      bVar4 = false;\n      if (local_ac < 0) {\n        piVar3 = ___error();\n        bVar4 = *piVar3 == 4;\n      }\n      lVar1 = DAT_100243c00;\n    } while (bVar4);\n    if (local_ac < 0) break;\n    if (local_ac == 0) {\n      *(long *)(param_1 + 0x68) = *(long *)(param_1 + 0x68) + 1;\n      local_154 = local_154 + 1;\n    }\n    else {\n      iVar2 = FUN_10010abb0(local_b4);\n      if (iVar2 == 0) {\n        if ((local_b8 < 0) || (iVar2 = FUN_10010abb0(local_b8), iVar2 == 0)) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,2,\n                          \"[L3VPN]%s:%s:%d\\tTcpRecvThread::Run select  failed fd %d can\\'t read\\n\\n\"\n                          ,\"RecvThread.cpp\",\"Run\",0x17c,local_b4);\n          }\n        }\n        else {\n          local_ac = CIPCNotify<CPipeIPC>::Read((void *)(param_1 + 0x48),(ulong)&local_bc);\n          if (local_ac < 0) {\n            _sleep(1);\n          }\n        }\n      }\n      else {\n        local_154 = 0;\n        local_ac = FUN_100114a70(param_1 + 0x24);\n        if (local_ac < 0) {\n          FUN_10010ab30(param_1);\n          _sleep(1);\n        }\n        else {\n          *(int *)(local_a8 + 0x8d8) = local_ac + *(int *)(local_a8 + 0x8d8);\n        }\n      }\n    }\n  }\n  if (DAT_100243c00 != 0) {\n    piVar3 = ___error();\n    FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpRecvThread::Run select error %d\\n\\n\",\"RecvThread.cpp\"\n                  ,\"Run\",0x151,*piVar3);\n  }\nLAB_10010ab06:\n  FUN_10011e580(local_a8);\n  return;\n}\n\n",
+      "limitations": []
+    },
+    "normalized_result": "\nvoid FUN_10010a300(long param_1)\n\n{\n  long lVar1;\n  int iVar2;\n  int *piVar3;\n  bool bVar4;\n  int local_204;\n  byte local_1a9;\n  undefined8 local_198;\n  undefined8 local_190;\n  undefined8 local_188;\n  undefined8 local_170;\n  undefined8 local_168;\n  undefined8 local_160;\n  int local_154;\n  uint local_150 [32];\n  undefined8 local_d0;\n  undefined4 local_c8;\n  undefined4 local_bc;\n  int local_b8;\n  int local_b4;\n  int local_b0;\n  int local_ac;\n  long local_a8;\n  long local_a0;\n  char *local_98;\n  char *local_90;\n  char *local_88;\n  char *local_80;\n  char *local_78;\n  char *local_70;\n  char *local_68;\n  char *local_60;\n  char *local_58;\n  char *local_50;\n  char *local_48;\n  char *local_40;\n  char *local_38;\n  char *local_30;\n  char *local_28;\n  char *local_20;\n  char *local_18;\n  char *local_10;\n  \n  *(undefined1 *)(param_1 + 0x60) = 1;\n  local_a0 = param_1;\n  local_a8 = CSingleton<RuntimeInfo>::GetInstance();\n  local_ac = 0;\n  local_b0 = -1;\n  local_b4 = -1;\n  local_b8 = -1;\n  local_bc = 0;\n  *(undefined8 *)(param_1 + 0x68) = 0;\n  local_154 = 0;\n  while( true ) {\n    while( true ) {\n      do {\n        while( true ) {\n          while( true ) {\n            local_1a9 = 0;\n            if ((*(byte *)(param_1 + 0x60) & 1) != 0) {\n              local_1a9 = FUN_10011e8a0(local_a8);\n            }\n            if ((local_1a9 & 1) == 0) goto LAB_10010ab06;\n            if (((*(int *)(param_1 + 0x24) != 0) && ((*(byte *)(local_a8 + 0x893) & 1) != 0)) &&\n               (local_154 < 0x3d)) break;\n            *(undefined1 *)(local_a8 + 0x895) = 0;\n            local_98 = \"1\";\n            local_88 = \"1\";\n            local_160 = 0;\n            local_168 = 0;\n            local_170 = 0;\n            local_90 = (char *)&local_170;\n            local_80 = (char *)&local_170;\n            local_78 = (char *)&local_170;\n            local_70 = (char *)&local_170;\n            local_68 = (char *)&local_170;\n            local_60 = (char *)&local_170;\n            local_58 = (char *)&local_170;\n            std::char_traits<char>::length(\"1\");\n            std::string::__init((char *)&local_170,0x10022b427);\n            FUN_100016aa0(&local_170);\n            std::string::~string((string *)&local_170);\n            iVar2 = FUN_1001092c0(param_1);\n            if (iVar2 < 0) {\n              _sleep(1);\n            }\n            else {\n              *(undefined1 *)(local_a8 + 0x895) = 1;\n              if ((*(byte *)(local_a8 + 0x894) & 1) != 0) {\n                local_50 = \"2\";\n                local_40 = \"2\";\n                local_188 = 0;\n                local_190 = 0;\n                local_198 = 0;\n                local_48 = (char *)&local_198;\n                local_38 = (char *)&local_198;\n                local_30 = (char *)&local_198;\n                local_28 = (char *)&local_198;\n                local_20 = (char *)&local_198;\n                local_18 = (char *)&local_198;\n                local_10 = (char *)&local_198;\n                std::char_traits<char>::length(\"2\");\n                std::string::__init((char *)&local_198,0x10022b429);\n                FUN_100016aa0(&local_198);\n                std::string::~string((string *)&local_198);\n              }\n              local_154 = 0;\n            }\n          }\n          if (0x3c < *(long *)(param_1 + 0x68)) {\n            if (*(long *)(local_a8 + 0x898) != 0) {\n              FUN_100110200(*(undefined8 *)(local_a8 + 0x898));\n            }\n            *(undefined8 *)(param_1 + 0x68) = 0;\n          }\n          local_ac = FUN_100109e10(param_1);\n          if (-1 < local_ac) break;\n          FUN_10010ab30(param_1);\n        }\n      } while (local_ac != 0);\n      iVar2 = FUN_10015b700(*(undefined8 *)(param_1 + 0x38));\n      if (iVar2 == 0) {\n        FUN_10010a1d0(param_1);\n      }\n      local_b4 = TcpSocket::GetFd();\n      local_b8 = CIPCNotify<CPipeIPC>::GetReadHandle();\n      if ((-1 < local_b4) && (-1 < local_b8)) break;\n      FUN_10010ab30(param_1);\n      _sleep(1);\n    }\n    _memset(local_150,0,0x80);\n    local_150[(ulong)(long)local_b4 >> 5] =\n         (uint)(1L << ((byte)local_b4 & 0x1f)) | local_150[(ulong)(long)local_b4 >> 5];\n    if (local_b8 < 0) {\n      local_b0 = local_b4;\n    }\n    else {\n      local_150[(ulong)(long)local_b8 >> 5] =\n           (uint)(1L << ((byte)local_b8 & 0x1f)) | local_150[(ulong)(long)local_b8 >> 5];\n      if (local_b8 < local_b4) {\n        local_204 = local_b4;\n      }\n      else {\n        local_204 = local_b8;\n      }\n      local_b0 = local_204;\n    }\n    local_d0 = 1;\n    local_c8 = 0;\n    do {\n      local_ac = _select_1050(local_b0 + 1,local_150,0,0,&local_d0);\n      bVar4 = false;\n      if (local_ac < 0) {\n        piVar3 = ___error();\n        bVar4 = *piVar3 == 4;\n      }\n      lVar1 = DAT_100243c00;\n    } while (bVar4);\n    if (local_ac < 0) break;\n    if (local_ac == 0) {\n      *(long *)(param_1 + 0x68) = *(long *)(param_1 + 0x68) + 1;\n      local_154 = local_154 + 1;\n    }\n    else {\n      iVar2 = FUN_10010abb0(local_b4);\n      if (iVar2 == 0) {\n        if ((local_b8 < 0) || (iVar2 = FUN_10010abb0(local_b8), iVar2 == 0)) {\n          if (DAT_100243c00 != 0) {\n            FUN_10015d740(DAT_100243c00,2,\n                          \"[L3VPN]%s:%s:%d\\tTcpRecvThread::Run select  failed fd %d can\\'t read\\n\\n\"\n                          ,\"RecvThread.cpp\",\"Run\",0x17c,local_b4);\n          }\n        }\n        else {\n          local_ac = CIPCNotify<CPipeIPC>::Read((void *)(param_1 + 0x48),(ulong)&local_bc);\n          if (local_ac < 0) {\n            _sleep(1);\n          }\n        }\n      }\n      else {\n        local_154 = 0;\n        local_ac = FUN_100114a70(param_1 + 0x24);\n        if (local_ac < 0) {\n          FUN_10010ab30(param_1);\n          _sleep(1);\n        }\n        else {\n          *(int *)(local_a8 + 0x8d8) = local_ac + *(int *)(local_a8 + 0x8d8);\n        }\n      }\n    }\n  }\n  if (DAT_100243c00 != 0) {\n    piVar3 = ___error();\n    FUN_10015d740(lVar1,2,\"[L3VPN]%s:%s:%d\\tTcpRecvThread::Run select error %d\\n\\n\",\"RecvThread.cpp\"\n                  ,\"Run\",0x151,*piVar3);\n  }\nLAB_10010ab06:\n  FUN_10011e580(local_a8);\n  return;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_0c3fcf80a98947344a51283f9461a61dda72dad62976b2185d02727935a37005",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x100110200"
+    },
+    "raw_result": {
+      "value": "\nvoid FUN_100110200(long param_1)\n\n{\n  int iVar1;\n  long lVar2;\n  undefined4 local_14;\n  long local_10;\n  \n  local_14 = 0;\n  local_10 = param_1;\n  lVar2 = CSingleton<RuntimeInfo>::GetInstance();\n  *(undefined1 *)(param_1 + 0x38) = 1;\n  *(undefined1 *)(lVar2 + 0x892) = 0;\n  iVar1 = CIPCNotify<CPipeIPC>::Write((void *)(param_1 + 0x40),(ulong)&local_14);\n  if (iVar1 < 0) {\n    _sleep(1);\n  }\n  return;\n}\n\n",
+      "limitations": []
+    },
+    "normalized_result": "\nvoid FUN_100110200(long param_1)\n\n{\n  int iVar1;\n  long lVar2;\n  undefined4 local_14;\n  long local_10;\n  \n  local_14 = 0;\n  local_10 = param_1;\n  lVar2 = CSingleton<RuntimeInfo>::GetInstance();\n  *(undefined1 *)(param_1 + 0x38) = 1;\n  *(undefined1 *)(lVar2 + 0x892) = 0;\n  iVar1 = CIPCNotify<CPipeIPC>::Write((void *)(param_1 + 0x40),(ulong)&local_14);\n  if (iVar1 < 0) {\n    _sleep(1);\n  }\n  return;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_9f9d7a8c46ce894f5f7ca3cae4543a57003872e3feca20eaef01c26810ed3673",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x10010ab30"
+    },
+    "raw_result": {
+      "value": "\nvoid FUN_10010ab30(long param_1)\n\n{\n  FUN_10015af90(*(undefined8 *)(param_1 + 0x38));\n  FUN_100113840(param_1 + 0x24);\n  return;\n}\n\n",
+      "limitations": []
+    },
+    "normalized_result": "\nvoid FUN_10010ab30(long param_1)\n\n{\n  FUN_10015af90(*(undefined8 *)(param_1 + 0x38));\n  FUN_100113840(param_1 + 0x24);\n  return;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  },
+  {
+    "evidence_id": "ev_b79048b091e79bd477ebe4a967a86413c11ad478bf292eee36c3907b3b4497f4",
+    "subject": {
+      "name": "svpnservice",
+      "digest": {
+        "sha256": "9f521455bb3349545c5ab7e7a00bfe1f2191e181c7eb8d515b4ef17867eb681e"
+      },
+      "local_path": "/private/tmp/ec-official-pkg-20261110/tmp.pkg/Payload/EasyConnect.app/Contents/Resources/bin/svpnservice",
+      "format": "mach-o",
+      "architecture": "x86_64"
+    },
+    "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+    },
+    "analysis_profile": {
+      "provider": {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "version": "12.1.4"
+      },
+      "parameters": {
+        "target_kind": "executable",
+        "target_format": "mach-o",
+        "architecture": "x86_64",
+        "available_architectures": [
+          "x86_64"
+        ],
+        "import_mode": "ephemeral-source-immutable",
+        "annotation_policy": "atomic-function-entry-metadata-v1",
+        "load_image_observations": "source-mappings-entry-context-v2",
+        "function_body_evidence": "complete-inclusive-ranges-v1",
+        "function_references": "complete-body-and-entry-reference-manager-v2",
+        "call_relationship_coverage": "function-body-call-coverage-v5",
+        "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+        "string_inventory_evidence": "defined-data-coverage-v1",
+        "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+        "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+        "instruction_flow_evidence": "decoded-return-pcode-v1",
+        "instruction_references": "exact-address-incoming-v1",
+        "function_boundary_observations": "ghidra-function-boundary-limitations-v3",
+        "no_return_repair": "returning-imports-decoded-return-v2",
+        "process_launch": "inspected-jvm-launch-support-v1",
+        "jump_table_evidence": "typed-case-default-blocks-v1",
+        "decompiler_jump_loads": true,
+        "loader": "auto-from-header",
+        "language_id": "auto-from-header",
+        "compiler_spec_id": "auto-default",
+        "analyzer_preset": "ghidra-default"
+      },
+      "digest": "67396b122c35bef9214744619e2733a762652deb9809cea0934eeb7332a73bae"
+    },
+    "predicate_type": "rea.analysis",
+    "operation": "procedure_pseudo_code",
+    "parameters": {
+      "procedure": "0x100110f50"
+    },
+    "raw_result": {
+      "value": "\nvoid FUN_100110f50(long param_1)\n\n{\n  FUN_100113840(param_1 + 0x24);\n  return;\n}\n\n",
+      "limitations": []
+    },
+    "normalized_result": "\nvoid FUN_100110f50(long param_1)\n\n{\n  FUN_100113840(param_1 + 0x24);\n  return;\n}\n\n",
+    "confidence": "observed",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "macOS sessions require a matching executable Ghidra native decompiler; REA checks for it but does not build native components or change Gatekeeper quarantine state."
+    ],
+    "relationship_coverage": null,
+    "locations": [],
+    "evidence_links": []
+  }
+]

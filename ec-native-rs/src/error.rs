@@ -12,6 +12,7 @@ pub enum EcError {
     Sys(String, std::io::Error),
     /// 协议层错误(坏魔数/坏长度/对端行为异常)
     Protocol(String),
+    DataChannel(String),
     NeedsRoot,
     NoFreeUnit,
     Timeout(String),
@@ -23,6 +24,7 @@ impl fmt::Display for EcError {
             EcError::Io(e) => write!(f, "io error: {e}"),
             EcError::Sys(name, e) => write!(f, "syscall {name} failed: {e}"),
             EcError::Protocol(msg) => write!(f, "protocol: {msg}"),
+            EcError::DataChannel(msg) => write!(f, "data channel: {msg}"),
             EcError::NeedsRoot => write!(
                 f,
                 "utun 创建需要 root —— 请用 sudo 运行 (与原版 svpnservice 一致)"

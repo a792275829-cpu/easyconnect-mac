@@ -229,10 +229,52 @@ pub fn dns_overrides(xml: &str) -> Vec<(String, String)> {
     out
 }
 
+/// A merge fragment: prepend rules, merge hosts and DNS lists into the active profile.
+pub fn clash_fragment(xml: &str) -> String {
+    let valid = |domain: &str| domain.contains('.') && domain.len() <= 253
+        && domain.split('.').all(|label| !label.is_empty() && label.len() <= 63
+            && !label.starts_with('-') && !label.ends_with('-')
+            && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+    let mappings: BTreeMap<String, String> = dns_overrides(xml).into_iter()
+        .filter(|(domain, _)| valid(domain)).collect();
+    let mut domains = std::collections::BTreeSet::new();
+    domains.extend(mappings.keys().cloned());
+    for item in tags(xml, "Rc").filter(|i| i.get("attr").map(String::as_str) == Some("0")
+        && i.get("authorization").map(String::as_str) == Some("1")) {
+        for host in item.get("host").into_iter().flat_map(|h| h.split(';')) {
+            if valid(host) && parse_dotted(host).is_none() { domains.insert(host.to_string()); }
+        }
+    }
+    let rules: Vec<_> = domains.iter().map(|d| format!("  - DOMAIN,{d},DIRECT"))
+        .chain(route_list(xml).iter().map(|r| format!("  - IP-CIDR,{r},DIRECT,no-resolve"))).collect();
+    let mut out = String::from("# Merge fragment: prepend rules; do not replace the whole profile.\n");
+    out.push_str(&if rules.is_empty() { "rules: []\n".to_string() } else { format!("rules:\n{}\n", rules.join("\n")) });
+    if !mappings.is_empty() {
+        out.push_str("hosts:\n");
+        for (domain, ip) in mappings { out.push_str(&format!("  '{domain}': '{ip}'\n")); }
+    }
+    if !domains.is_empty() {
+        out.push_str("dns:\n  use-hosts: true\n  use-system-hosts: true\n  fake-ip-filter-mode: blacklist\n  fake-ip-filter:\n");
+        for domain in domains { out.push_str(&format!("    - '{domain}'\n")); }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn clash_export_is_scoped_and_does_not_expose_session_fields() {
+        let xml = r#"<Dns data="1:git.example:10.0.0.8;2:bad,name:10.0.0.9" session="secret"/>
+            <Rc attr="0" authorization="1" host="app.example"/>
+            <Rc attr="0" authorization="0" host="denied.example"/>"#;
+        let text = clash_fragment(xml);
+        assert!(text.contains("DOMAIN,git.example,DIRECT"));
+        assert!(text.contains("DOMAIN,app.example,DIRECT"));
+        assert!(text.contains("'git.example': '10.0.0.8'"));
+        for denied in ["secret", "bad,name", "denied.example"] { assert!(!text.contains(denied)); }
+    }
     #[test]
     fn range_summarizes_to_expected_cidrs() {
         let start = parse_dotted("192.168.1.1").unwrap();

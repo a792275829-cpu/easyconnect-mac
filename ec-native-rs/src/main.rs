@@ -15,6 +15,7 @@ mod login;
 mod http;
 mod netconfig;
 mod portal;
+mod pending;
 mod rc4;
 mod session;
 mod sys;
@@ -56,7 +57,7 @@ ECNative(Rust) —— Sangfor EasyConnect Apple Silicon 原生隧道客户端 (�
                [--vip A.B.C.D] [--route CIDR]... [--seconds N] [--dry-run]
                完整客户端: 登录→协商VIP→utun→按门户下发路由→双向转发+心跳 (root=真转发)
                不给 --route 时按门户 rclist.csp 自动生成(推荐); --seconds 0 = 不限时
-  routes       <rclist.xml>                                            离线核对门户推导的路由
+  routes       <rclist.xml> [--clash]                                            离线核对门户推导的路由
   connect      <host> <port> [--session-hex 16Bhex] [--seconds N]      握手/观察(调试用)
   test-tun     [--ip A.B.C.D] [--mtu N] [--route CIDR]... [--seconds N]  创建 utun 并打印收包
   test-rc4     RC4 已知向量自检
@@ -291,6 +292,7 @@ fn cmd_routes(args: &[String]) -> Result<()> {
     }
     let xml = std::fs::read_to_string(&path)
         .map_err(|e| EcError::Sys(format!("读取 {path}"), e))?;
+    if has_flag(args, "--clash") { print!("{}", portal::clash_fragment(&xml)); return Ok(()); }
     let routes = portal::route_list(&xml);
     for route in &routes {
         println!("{route}");

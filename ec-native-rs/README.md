@@ -40,7 +40,7 @@ target/release/ecnative probe-agent [--port N] <op> [args...]
 
 `up` 不给 `--route` 时按门户资源自动推导；`--seconds 0` 为不限时。登录密码可通过 `ECNATIVE_PASSWORD` 传入。`--dry-run` 验证协议而不创建系统隧道；可加 `--probe-tcp IPv4:port` 检查授权目标。自动登录取得的会话退出时请求登出，外部传入令牌不自动登出。
 
-兼容性排查可设置 `ECNATIVE_TIMQ_DELAY_MS=2000` 恢复 TIMQ 延后发送，或 `ECNATIVE_ROUTE_CLI=1` 使用 route CLI 安装路径。
+兼容性排查可设置 `ECNATIVE_TIMQ_DELAY_MS=2000` 将首帧 TIMQ 诊断性延后 2 秒发送，或 `ECNATIVE_ROUTE_CLI=1` 使用 route CLI 安装路径。
 
 ## 资料与诊断
 
@@ -52,3 +52,5 @@ target/release/ecnative probe-agent [--port N] <op> [args...]
 - [现场报告索引](reports/README.md)
 
 `dist/` 只放发行包；测试、诊断和抓包结果统一放 `reports/`。单次协议检查或 HTTP 成功不能替代真实系统隧道及业务稳定性验证。
+
+Clash 共存、配置片段导出与交替测速见 [共存诊断说明](docs/CLASH_COEXISTENCE.md)。

@@ -44,6 +44,16 @@ impl Kind {
         }
     }
 
+    /// 局部恢复使用的官方重建类型(rea-official-protocol-gaps-2026-11-11 §Q3):
+    /// 发隧道首连 5/重建 8，收隧道首连 6/重建 7；clientMsg 除 +0xc 外完全一致。
+    pub fn rebuild_type(self) -> u32 {
+        match self {
+            Kind::Uplink => 8,
+            Kind::Downlink => 7,
+            other => other.raw(),
+        }
+    }
+
     fn index(self) -> usize {
         match self {
             Kind::Command => 0,
@@ -74,6 +84,8 @@ pub struct Session {
     pub data_tunnel_tail: u32,
     channels: [Option<Channel>; 4],
     pub write_deadline: Option<Instant>,
+    queued: bool,
+    pending: [crate::pending::Pending; 4],
 }
 
 impl Session {
@@ -84,6 +96,8 @@ impl Session {
             data_tunnel_tail: 0x0400_0002,
             channels: [None, None, None, None],
             write_deadline: None,
+            queued: false,
+            pending: std::array::from_fn(|_| crate::pending::Pending::default()),
         }
     }
 
@@ -103,7 +117,8 @@ impl Session {
     }
 
     pub fn connect_channel(&mut self, kind: Kind) -> Result<()> {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let limit = Instant::now() + Duration::from_secs(5);
+        let deadline = self.write_deadline.map_or(limit, |d| d.min(limit));
         let mut connected = None;
         let mut last_error = std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, "网关未解析到地址");
         for address in (self.host.as_str(), self.port).to_socket_addrs()? {
@@ -131,6 +146,7 @@ impl Session {
 
     pub fn close_channel(&mut self, kind: Kind) {
         self.channels[kind.index()] = None; // Drop 关闭 fd
+        self.pending[kind.index()] = crate::pending::Pending::default();
     }
 
     pub fn close_all(&mut self) {
@@ -148,12 +164,24 @@ impl Session {
         session: &[u8; 16],
         tail_override: Option<u32>,
     ) -> Result<()> {
+        self.handshake_channel_with_type(kind, kind.raw(), session, tail_override)
+    }
+
+    /// 指定 clientMsg 隧道类型的握手 —— 局部恢复走官方重建类型(发=8/收=7)，
+    /// 服务器不区分首连/重建类型，确认帧判定与首连相同(len{5,8}→type2/len{6,7}→type1)。
+    pub fn handshake_channel_with_type(
+        &mut self,
+        kind: Kind,
+        tunnel_type: u32,
+        session: &[u8; 16],
+        tail_override: Option<u32>,
+    ) -> Result<()> {
         let tail = match tail_override {
             Some(t) => t,
             None if kind == Kind::Command => 0xFFFF_FFFF,
             None => self.data_tunnel_tail,
         };
-        let msg = fake_tls::make_client_message(kind.raw(), session, tail);
+        let msg = fake_tls::make_client_message(tunnel_type, session, tail);
         // TCP_NODELAY 已设, 三次独立 write 即三个独立分段(与真实客户端分段一致)
         self.send_raw(kind, &fake_tls::CLIENT_HELLO)?;
         self.send_raw(kind, &fake_tls::CLIENT_ACK)?;
@@ -178,6 +206,9 @@ impl Session {
     }
 
     pub fn send_raw(&mut self, kind: Kind, bytes: &[u8]) -> Result<()> {
+        if self.queued {
+            return self.pending[kind.index()].push(bytes.to_vec()).map_err(Into::into);
+        }
         let deadline = Instant::now() + Duration::from_secs(5);
         let deadline = self.write_deadline.map_or(deadline, |d| d.min(deadline));
         let stream = &self.channel(kind)?.stream;
@@ -193,6 +224,63 @@ impl Session {
         Ok(())
     }
 
+    pub fn enable_queued_io(&mut self) -> Result<()> {
+        for kind in Kind::ALL { self.channel(kind)?.stream.set_nonblocking(true)?; }
+        self.queued = true;
+        Ok(())
+    }
+    pub fn write_marker(&self, kind: Kind) -> u64 {
+        let queue = &self.pending[kind.index()]; queue.written + queue.bytes as u64
+    }
+    pub fn marker_completed(&self, kind: Kind, marker: u64) -> bool {
+        self.pending[kind.index()].written >= marker
+    }
+    pub fn pending_bytes(&self, kind: Kind) -> usize { self.pending[kind.index()].bytes }
+    pub fn check_writes(&self) -> Result<()> {
+        for kind in Kind::ALL {
+            self.pending[kind.index()].check_deadline().map_err(|e| Self::channel_error(kind, e.into()))?;
+        }
+        Ok(())
+    }
+    pub fn flush(&mut self, kind: Kind) -> Result<()> {
+        let fd = self.channel_fd(kind)?;
+        self.pending[kind.index()].flush(false, |b| {
+            let n = unsafe { sys::write(fd, b.as_ptr().cast(), b.len()) };
+            if n < 0 { Err(sys::last_error()) } else { Ok(n as usize) }
+        })?;
+        Ok(())
+    }
+
+    pub fn channel_error(kind: Kind, error: EcError) -> EcError {
+        match kind {
+            Kind::Uplink | Kind::Downlink => EcError::DataChannel(error.to_string()),
+            _ => error,
+        }
+    }
+
+    /// Reuse the authenticated session and assigned VIP. Discard the old TCP
+    /// stream's pending suffixes; replaying them would corrupt frame boundaries.
+    pub fn reopen_data_channels(&mut self, token: &[u8; 16]) -> Result<()> {
+        let limit = Instant::now() + Duration::from_secs(15);
+        let deadline = self.write_deadline.map_or(limit, |d| d.min(limit));
+        for kind in [Kind::Uplink, Kind::Downlink] { self.close_channel(kind); }
+        let mut replacement = Session::new(&self.host, self.port);
+        replacement.data_tunnel_tail = self.data_tunnel_tail;
+        replacement.write_deadline = Some(deadline);
+        for kind in [Kind::Uplink, Kind::Downlink] {
+            replacement.connect_channel(kind)?;
+            replacement.handshake_channel_with_type(kind, kind.rebuild_type(), token, None)?;
+        }
+        for kind in [Kind::Uplink, Kind::Downlink] {
+            replacement.read_tunnel_confirmation(kind)?;
+        }
+        for kind in [Kind::Uplink, Kind::Downlink] {
+            replacement.channel(kind)?.stream.set_nonblocking(self.queued)?;
+            self.channels[kind.index()] = replacement.channels[kind.index()].take();
+        }
+        Ok(())
+    }
+
     /// 只消费 122B ServerHello 和完整 40B 确认，业务数据留在 socket 中。
     /// 固定边界读取同时兼容确认帧分片和确认后紧跟 IPCPX 的粘包。
     pub fn read_tunnel_confirmation(&self, kind: Kind) -> Result<()> {
@@ -203,9 +291,11 @@ impl Session {
         };
         let fd = self.channel_fd(kind)?;
         let mut hello = [0u8; SERVER_ACK_LEN];
-        read_exact_deadline(fd, &mut hello, Instant::now() + Duration::from_secs(10))?;
+        let limit = Instant::now() + Duration::from_secs(10);
+        read_exact_deadline(fd, &mut hello, self.write_deadline.map_or(limit, |d| d.min(limit)))?;
         let mut confirm = [0u8; 40];
-        read_exact_deadline(fd, &mut confirm, Instant::now() + Duration::from_secs(3))?;
+        let limit = Instant::now() + Duration::from_secs(3);
+        read_exact_deadline(fd, &mut confirm, self.write_deadline.map_or(limit, |d| d.min(limit)))?;
         let actual = crate::frame::u32le(&confirm, 4);
         if confirm[..4] != MAGIC || actual != expected {
             return Err(EcError::Protocol(format!(
@@ -364,6 +454,33 @@ mod tests {
     }
 
     #[test]
+    fn data_channel_rebuild_uses_official_reconnect_types() {
+        use std::io::{Read, Write};
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut session = Session::new("127.0.0.1", 0);
+        session.port = listener.local_addr().unwrap().port();
+        let writer = std::thread::spawn(move || {
+            let mut types = Vec::new();
+            for expect in [2u32, 1] {
+                let (mut peer, _) = listener.accept().unwrap();
+                peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+                let mut handshake = vec![0u8; 82 + 43 + 76];
+                peer.read_exact(&mut handshake).unwrap();
+                types.push(u32::from_le_bytes(
+                    handshake[82 + 43 + 0x0c..82 + 43 + 0x10].try_into().unwrap(),
+                ));
+                let mut reply = vec![0u8; SERVER_ACK_LEN + 40];
+                reply[SERVER_ACK_LEN..SERVER_ACK_LEN + 4].copy_from_slice(&MAGIC);
+                reply[SERVER_ACK_LEN + 4..SERVER_ACK_LEN + 8].copy_from_slice(&expect.to_le_bytes());
+                peer.write_all(&reply).unwrap();
+            }
+            types
+        });
+        session.reopen_data_channels(b"0123456789abcdef").unwrap();
+        assert_eq!(writer.join().unwrap(), vec![8, 7]);
+    }
+
+    #[test]
     fn fragmented_confirmation_preserves_following_data() {
         let (session, mut peer) = connected(Kind::Downlink);
         let payload = vec![0x45; 64];
@@ -405,6 +522,17 @@ mod tests {
             drop(peer);
             assert!(session.read_tunnel_confirmation(kind).is_err());
         }
+    }
+
+    #[test]
+    fn close_discards_old_stream_suffix_and_marker() {
+        let (mut session, _peer) = connected(Kind::Uplink);
+        session.pending[Kind::Uplink.index()].push(vec![42; 4096]).unwrap();
+        assert_eq!(session.write_marker(Kind::Uplink), 4096);
+        session.close_channel(Kind::Uplink);
+        assert_eq!(session.pending_bytes(Kind::Uplink), 0);
+        assert_eq!(session.write_marker(Kind::Uplink), 0);
+        assert!(!session.is_connected(Kind::Uplink));
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //!   1. t0 建联+握手 → 收 SEND_IP → 解析虚拟 IP
 //!   2. t5(上行)/t6(下行) 建联+握手; 携带 SEND_IP 分配的地址(以 40B AABB 确认帧为判据)
 //!   3. 创建 utun(root), 配 VIP/MTU/路由; 无 root 时 dry-run(只收发打印)
-//!   4. 转发循环: t6→IPCPX 解码→utun; utun→IPCPX→t5; 数据保活 5s/应答期限 8s + 控制心跳 30s; SIGINT 优雅清理
+//!   4. 转发循环: t6→IPCPX 解码→utun; utun→IPCPX→t5; 数据保活 31s/下行接收空闲 61s 局部恢复 + 命令通道空闲心跳 35s / 会话心跳 6s; SIGINT 优雅清理
 //!
 //! 与 Swift 版的关键差异:
 //!   * 无任何后台线程/定时器 —— 所有心跳由 poll 循环按截止期驱动(消除数据竞争)
@@ -25,7 +25,8 @@ use crate::tun::TunnelDevice;
 
 /// dry-run 数据面验证的探测目标(内网 git 服务器, RESEARCH.md 实测)
 const PROBE_DST: u32 = 0xAC12_5366; // 172.18.83.102
-const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+const COMMAND_IDLE_INTERVAL: Duration = Duration::from_secs(35);
+const SESSION_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(6);
 const STATS_INTERVAL: Duration = Duration::from_secs(15);
 const PROBE_INTERVAL: Duration = Duration::from_secs(5);
 const CMD_FRAME_LEN: usize = 40;
@@ -49,6 +50,8 @@ struct Stats {
     tx: usize,
     rx_bytes: usize,
     tx_bytes: usize,
+    max_uplink_ms: u128,
+    max_downlink_ms: u128,
 }
 
 pub struct TunnelClient {
@@ -61,14 +64,22 @@ pub struct TunnelClient {
     negotiated_vip: Option<String>,
     stats: Stats,
     health: Health,
-    last_cmd_hb: Instant,
+    last_cmd_activity: Instant,
     last_tick: Instant,
     last_probe: Instant,
     probe_count: u32,
     timq4_due: Option<Instant>,
     timq_seq: u32,
+    last_timq: Option<Instant>,
     cmd_reasm: Vec<u8>,
     installed_routes: Vec<String>,
+    down_pending: crate::pending::Pending,
+    queued_io: bool,
+    probe_marker: Option<(u64, Duration)>,
+    icmp_diagnostics: usize,
+    data_recoveries: u8,
+    last_data_recovery: Instant,
+    session_started: Instant,
 }
 
 impl TunnelClient {
@@ -82,14 +93,22 @@ impl TunnelClient {
             negotiated_vip: None,
             stats: Stats::default(),
             health: Health::new(sys::continuous_now()),
-            last_cmd_hb: Instant::now(),
+            last_cmd_activity: Instant::now(),
             last_tick: Instant::now(),
             last_probe: Instant::now(),
             probe_count: 0,
             timq4_due: None,
             timq_seq: 0x12e159,
+            last_timq: None,
             cmd_reasm: Vec::new(),
             installed_routes: Vec::new(),
+            down_pending: crate::pending::Pending::default(),
+            queued_io: false,
+            probe_marker: None,
+            icmp_diagnostics: 0,
+            data_recoveries: 0,
+            last_data_recovery: Instant::now(),
+            session_started: Instant::now(),
             cfg,
         }
     }
@@ -106,7 +125,7 @@ impl TunnelClient {
         self.session.handshake_session_channel(&self.cfg.session_token)?;
         self.session.connect_channel(Kind::Command)?;
         self.session.handshake_channel(Kind::Command, &session16, None)?;
-        // Timing can be restored for gateways requiring the original 2s delay.
+        // Official type4 has no explicit delay; retain the diagnostic override.
         let delay = std::env::var("ECNATIVE_TIMQ_DELAY_MS").ok()
             .and_then(|s| s.parse::<u64>().ok()).unwrap_or(0).min(10_000);
         self.timq4_due = Some(Instant::now() + Duration::from_millis(delay));
@@ -126,6 +145,7 @@ impl TunnelClient {
         // t0 心跳(带令牌)
         self.session
             .send_raw(Kind::Command, &make_cmd_heartbeat(&self.cfg.session_token))?;
+        self.last_cmd_activity = Instant::now();
         println!("[up] 已发 t0 心跳(带令牌)");
 
         // 先取得服务器分配的 tapIP，再创建数据隧道；不发送猜测地址或重复隧道。
@@ -154,7 +174,7 @@ impl TunnelClient {
             if sys::sigint_received() {
                 return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "协商已取消").into());
             }
-            self.send_initial_timq()?;
+            self.control_heartbeat_tick()?;
             if command.len() >= crate::fake_tls::SERVER_ACK_LEN {
                 if !logged_hello {
                     println!("[up] t0 ServerHello 122B");
@@ -187,6 +207,7 @@ impl TunnelClient {
                 let buffer = if index == 0 { &mut command } else { &mut session };
                 if buffer.len() + n > 256 * 1024 { return Err(EcError::Protocol("控制通道缓冲超限".into())); }
                 buffer.extend_from_slice(&bytes[..n]);
+                if index == 0 { self.last_cmd_activity = Instant::now(); }
                 if index == 1 && !logged_ack && session.len() > crate::fake_tls::SERVER_ACK_LEN {
                     println!("[up] 第4通道应答已收到");
                     logged_ack = true;
@@ -249,7 +270,7 @@ impl TunnelClient {
             .ok_or_else(|| EcError::Protocol("尚未协商 VIP".into()))?;
         let tun = TunnelDevice::open()?;
         netconfig::configure_interface(&tun.interface_name, &vip, self.cfg.mtu)?;
-        println!("[up] ✅ {} = {vip} mtu={}", tun.interface_name, self.cfg.mtu);
+        println!("[up] ✅ {} = {vip} mtu={} engine_pid={}", tun.interface_name, self.cfg.mtu, std::process::id());
         let iface = tun.interface_name.clone();
         self.tun = Some(tun);
         let started = Instant::now();
@@ -291,24 +312,30 @@ impl TunnelClient {
     /// 阶段 4: 主循环(转发+心跳), 直到 seconds 到期或 Ctrl-C。
     /// `seconds <= 0` 表示永久保持: 不设到期时间, 只由 Ctrl-C / 断开命令结束。
     pub fn run(&mut self, seconds: f64) -> Result<()> {
+        self.session.enable_queued_io()?;
+        if let Some(tun) = &self.tun { tun.set_nonblocking()?; }
+        self.queued_io = true;
         let deadline = if seconds > 0.0 {
             let deadline = Instant::now() + Duration::from_secs_f64(seconds);
             self.session.write_deadline = Some(deadline);
             Some(deadline)
         } else {
-            // 不设会话级写超时; send_raw 仍保留单次 5s 写超时, 半死连接不会永久阻塞。
+            // 运行期队列有独立的 5s 期限；单个拥塞 fd 不阻塞事件循环。
             self.session.write_deadline = None;
             None
         };
-        self.last_cmd_hb = Instant::now();
         self.last_tick = Instant::now();
         while deadline.is_none_or(|d| Instant::now() < d) {
             if sys::sigint_received() {
                 println!("[exit] 收到 Ctrl-C, 退出并清理");
                 break;
             }
-            self.poll_io(200)?;
-            self.keepalive_tick()?;
+            let result = self.poll_io(200).and_then(|_| self.keepalive_tick());
+            if let Err(error) = result {
+                if let EcError::DataChannel(reason) = error {
+                    self.recover_data_channels(&reason)?;
+                } else { return Err(error); }
+            }
             if self.last_tick.elapsed() >= STATS_INTERVAL {
                 self.last_tick = Instant::now();
                 self.print_alive();
@@ -321,43 +348,35 @@ impl TunnelClient {
     /// uplink and the session channel. A live command socket is not proof of a
     /// working data tunnel.
     fn poll_io(&mut self, timeout_ms: i32) -> Result<()> {
+        self.session.check_writes()?;
+        self.down_pending.check_deadline()?;
         let kinds = [Kind::Downlink, Kind::Command, Kind::Session, Kind::Uplink];
         let mut fds = kinds.iter().map(|&kind| Ok(sys::PollFd {
-            fd: self.session.channel_fd(kind)?, events: sys::POLLIN, revents: 0,
+            fd: self.session.channel_fd(kind)?,
+            events: (if kind == Kind::Downlink && self.down_pending.bytes >= crate::pending::HIGH_WATER { 0 } else { sys::POLLIN })
+                | (if self.session.pending_bytes(kind) > 0 { sys::POLLOUT } else { 0 }), revents: 0,
         })).collect::<Result<Vec<_>>>()?;
         if let Some(tun) = &self.tun {
-            fds.push(sys::PollFd { fd: tun.fd(), events: sys::POLLIN, revents: 0 });
+            fds.push(sys::PollFd { fd: tun.fd(), events:
+                (if self.session.pending_bytes(Kind::Uplink) < crate::pending::HIGH_WATER { sys::POLLIN } else { 0 })
+                | (if self.down_pending.bytes > 0 { sys::POLLOUT } else { 0 }), revents: 0 });
         }
         if sys::poll_wait(&mut fds, timeout_ms)? == 0 { return Ok(()); }
         for (index, kind) in kinds.into_iter().enumerate() {
             let events = fds[index].revents;
             if events == 0 { continue; }
-            if events & sys::POLLNVAL != 0 {
-                return Err(EcError::Protocol(format!("{} socket 已失效", kind.label())));
-            }
-            if events & sys::POLLERR != 0 {
-                self.session.check_socket_error(kind)?;
-                return Err(EcError::Protocol(format!("{} socket 异常", kind.label())));
-            }
-            if events & (sys::POLLIN | sys::POLLHUP) != 0 {
-                let bytes = self.session.read_chunk(kind, 65536)?
-                    .ok_or_else(|| EcError::Protocol(format!("{} 对端关闭", kind.label())))?;
-                match kind {
-                    Kind::Downlink => {
-                        for packet in self.decoder.feed(&bytes) { self.handle_downlink(&packet)?; }
-                    }
-                    Kind::Command => self.handle_cmd_chunk(&bytes)?,
-                    Kind::Session => println!("[session] t4 收到 {}B 控制应答", bytes.len()),
-                    Kind::Uplink => println!("[session] t5 收到 {}B 控制应答", bytes.len()),
-                }
-                if events & sys::POLLHUP != 0 {
-                    return Err(EcError::Protocol(format!("{} 对端关闭", kind.label())));
-                }
-            }
+            self.poll_channel(kind, events).map_err(|e| Session::channel_error(kind, e))?;
         }
         if fds.len() > 4 {
             if fds[4].revents & (sys::POLLERR | sys::POLLHUP | sys::POLLNVAL) != 0 {
                 return Err(EcError::Protocol("utun 设备已失效".into()));
+            }
+            if fds[4].revents & sys::POLLOUT != 0 {
+                let fd = self.tun.as_ref().unwrap().fd();
+                self.down_pending.flush(true, |b| {
+                    let n = unsafe { sys::write(fd, b.as_ptr().cast(), b.len()) };
+                    if n < 0 { Err(sys::last_error()) } else { Ok(n as usize) }
+                })?;
             }
             if fds[4].revents & sys::POLLIN != 0 {
                 if let Some((family, packet)) = self.tun.as_ref().unwrap().read_packet()? {
@@ -368,12 +387,89 @@ impl TunnelClient {
         Ok(())
     }
 
-    fn send_health_probe(&mut self, now: Duration) -> Result<()> {
-        self.health.sent(now);
-        let packet = make_keepalive(&self.cfg.session_token, self.vip, self.lan_ip);
-        self.session.send_raw(Kind::Uplink, &packet)?;
-        println!("[{}][ka] 上行保活 88B (等待数据通道应答)", sys::local_hms());
+    fn poll_channel(&mut self, kind: Kind, events: i16) -> Result<()> {
+        if events & sys::POLLNVAL != 0 {
+            return Err(EcError::Protocol(format!("{} socket 已失效", kind.label())));
+        }
+        if events & sys::POLLERR != 0 {
+            self.session.check_socket_error(kind)?;
+            return Err(EcError::Protocol(format!("{} socket 异常", kind.label())));
+        }
+        if events & sys::POLLOUT != 0 {
+            self.session.flush(kind)?;
+            if kind == Kind::Uplink { self.complete_health_write(); }
+        }
+        if events & (sys::POLLIN | sys::POLLHUP) != 0 {
+            let bytes = self.session.read_chunk(kind, 65536)?
+                .ok_or_else(|| EcError::Protocol(format!("{} 对端关闭", kind.label())))?;
+            if kind == Kind::Downlink { self.health.received(sys::continuous_now()); }
+            match kind {
+                Kind::Downlink => {
+                    for packet in self.decoder.feed(&bytes) { self.handle_downlink(&packet)?; }
+                }
+                Kind::Command => {
+                    self.last_cmd_activity = Instant::now();
+                    self.handle_cmd_chunk(&bytes)?;
+                },
+                Kind::Session => println!("[session] t4 收到 {}B 控制应答", bytes.len()),
+                Kind::Uplink => println!("[session] t5 收到 {}B 控制应答", bytes.len()),
+            }
+            if events & sys::POLLHUP != 0 {
+                return Err(EcError::Protocol(format!("{} 对端关闭", kind.label())));
+            }
+        }
         Ok(())
+    }
+
+    fn recover_data_channels(&mut self, reason: &str) -> Result<()> {
+        if sys::sigint_received() { return Err(EcError::Timeout("数据通道恢复已取消".into())); }
+        if self.last_data_recovery.elapsed() >= Duration::from_secs(60) { self.data_recoveries = 0; }
+        if self.data_recoveries >= 2 {
+            return Err(EcError::Protocol("数据通道局部恢复过于频繁，升级为会话重连".into()));
+        }
+        self.data_recoveries += 1;
+        self.last_data_recovery = Instant::now();
+        println!("[data-recovery] 开始第 {} 次局部恢复 reason={} vip={} rx={} tx={}",
+            self.data_recoveries, reason, format_ip(self.vip), self.stats.rx_bytes, self.stats.tx_bytes);
+        self.send_control_heartbeat()?;
+        for kind in [Kind::Command, Kind::Session] {
+            self.session.check_socket_error(kind)?;
+            self.session.flush(kind)?;
+            if self.session.pending_bytes(kind) != 0 {
+                return Err(EcError::Protocol("控制通道拥塞，不能安全执行局部恢复".into()));
+            }
+        }
+        self.probe_marker = None;
+        self.decoder = StreamDecoder::new();
+        self.session.reopen_data_channels(&decode_session16(&self.cfg.session_hex)?)?;
+        self.verify_data_plane()?;
+        println!("[data-recovery] 成功：现有会话、utun、路由保留 vip={}", format_ip(self.vip));
+        Ok(())
+    }
+
+    fn send_health_probe(&mut self, now: Duration) -> Result<()> {
+        let packet = make_keepalive(&self.cfg.session_token, self.vip, self.lan_ip);
+        self.session.send_raw(Kind::Uplink, &packet).map_err(|e| Session::channel_error(Kind::Uplink, e))?;
+        if self.queued_io {
+            self.health.queued(now);
+            self.probe_marker = Some((self.session.write_marker(Kind::Uplink), now));
+            println!("[ka] 保活入队 pending_bytes={}", self.session.pending_bytes(Kind::Uplink));
+        } else {
+            self.health.sent(sys::continuous_now());
+            println!("[ka] 保活整帧已写入 socket，开始等待应答");
+        }
+        Ok(())
+    }
+
+    fn complete_health_write(&mut self) {
+        if let Some((marker, queued)) = self.probe_marker {
+            if self.session.marker_completed(Kind::Uplink, marker) {
+                let now = sys::continuous_now();
+                self.health.sent(now);
+                self.probe_marker = None;
+                println!("[ka] 保活整帧已写入 socket queue_ms={}", now.saturating_sub(queued).as_millis());
+            }
+        }
     }
 
     fn check_health(&mut self) -> Result<()> {
@@ -381,8 +477,13 @@ impl TunnelClient {
         match self.health.tick(now) {
             HealthAction::Wait => Ok(()),
             HealthAction::Probe => self.send_health_probe(now),
+            HealthAction::Recover => Err(EcError::DataChannel("下行持续 61 秒没有接收活动".into())),
+            HealthAction::QueueExpired => Err(if self.health.confirmed() {
+                EcError::DataChannel("保活排队超过 30 秒".into())
+            } else { EcError::Timeout("首次保活排队超过 30 秒".into()) }),
             HealthAction::ReplyExpired => {
-                println!("[health-error] 数据通道保活 8 秒未收到应答，连接已不可用");
+                println!("[health-error] 保活确认超时 initial={} rx={} tx={} pending_bytes={}",
+                    !self.health.confirmed(), self.stats.rx_bytes, self.stats.tx_bytes, self.session.pending_bytes(Kind::Uplink));
                 Err(EcError::Timeout("数据通道保活未收到应答".into()))
             }
             HealthAction::LoopStale => {
@@ -401,6 +502,7 @@ impl TunnelClient {
                 return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "数据通道验证已取消").into());
             }
             self.poll_io(100)?;
+            self.control_heartbeat_tick()?;
             self.check_health()?;
         }
         println!("[health] 数据通道往返验证通过");
@@ -421,13 +523,13 @@ impl TunnelClient {
                 }
                 let frame: Vec<u8> = self.cmd_reasm[..CMD_FRAME_LEN].to_vec();
                 self.cmd_reasm.drain(..CMD_FRAME_LEN);
-                if let Some((ty, _)) = parse_command(&frame) {
-                    if ty != frame::HEARTBEAT_CMD {
-                        println!(
-                            "[cmd] type={ty} {}",
-                            crate::hexutil::hex_encode(&frame)
-                        );
+                if let Some((ty, sip)) = parse_command(&frame) {
+                    if let Some(sip) = sip {
+                        if sip.vip.swap_bytes() != self.session.data_tunnel_tail || sip.lan_ip != self.lan_ip {
+                            return Err(EcError::Protocol("会话分配地址变化，需要完整重连".into()));
+                        }
                     }
+                    self.handle_server_command(ty, &frame)?;
                 }
             } else {
                 match self.cmd_reasm[1..]
@@ -458,16 +560,81 @@ impl TunnelClient {
         Ok(())
     }
 
+    /// 服务器→客户端命令处理(官方跳转表 @0x10011b48c, 证据见
+    /// reports/rea-official-protocol-gaps-2026-11-11.md §Q1):
+    ///   3=SERVER_RESET/-1 → 重建；8=SHUTDOWN/-1 → 重建；14=IPKICK → 踢出或会话切换；
+    ///   5/9/10/11=向用户报错但保持连接(官方 NotifyUser 同款)；4/6/7 仅日志；15=心跳静默。
+    fn handle_server_command(&mut self, ty: u32, frame: &[u8]) -> Result<()> {
+        match ty {
+            frame::HEARTBEAT_CMD => {}
+            frame::SEND_IP_CMD => {
+                println!("[cmd] SEND_IP 复核帧 {}", crate::hexutil::hex_prefix(frame, 32));
+            }
+            frame::SERVER_RESET_CMD => {
+                println!("[cmd] ⚠️ type=3 SERVER_RESET: 服务器要求重建会话，触发数据通道恢复");
+                return Err(EcError::DataChannel("服务器下发 SERVER_RESET，需要重建数据通道".into()));
+            }
+            frame::SHUTDOWN_CMD => {
+                println!("[cmd] ⚠️ type=8 SHUTDOWN: 服务器要求结束当前 VPN 会话并重建");
+                return Err(EcError::DataChannel("服务器下发 SHUTDOWN，需要重建数据通道".into()));
+            }
+            frame::IPKICK_CMD => {
+                // 官方规则: 会话注入后 >60s 被踢(kicked 标志停全部收发循环)；
+                // ≤60s 为新登录顶掉旧会话的切换通知，官方静默继续，由健康检测自行收拾。
+                let elapsed = self.session_started.elapsed();
+                if elapsed >= Duration::from_secs(60) {
+                    println!("[cmd] ⛔ type=14 IPKICK: 会话已被服务器踢出(已建立 {}s)", elapsed.as_secs());
+                    return Err(EcError::Protocol("服务器下发 IPKICK，当前会话已被踢出".into()));
+                }
+                println!("[cmd] type=14 IPKICK: 建联 {}s 内的会话切换通知，按官方行为静默继续", elapsed.as_secs());
+            }
+            5 => println!("[cmd] ⚠️ type=5 ERR_L3VPN_RECONNECTLATER_IPISBUSY: 服务器繁忙(IP 被占)，连接继续保持"),
+            9 => println!("[cmd] ⚠️ type=9 ERR_L3VPN_RECONNECTLATER_CONFLICT: 会话冲突，连接继续保持"),
+            10 => println!("[cmd] ⚠️ type=10 ERR_L3VPN_IPVALID: 服务器确认 IP 有效"),
+            11 => println!("[cmd] ⚠️ type=11 ERR_L3VPN_GROUPIDVALID: 服务器确认组 ID 有效"),
+            4 => println!("[cmd] type=4 RECOVERED"),
+            6 => println!("[cmd] type=6 RECONNECTLATER_MEMORYPOOL"),
+            7 => println!("[cmd] type=7 RECONNECTLATER_SYSTEMISBUSY"),
+            other => println!(
+                "[cmd] type={other} (unknown) {}",
+                crate::hexutil::hex_encode(frame)
+            ),
+        }
+        Ok(())
+    }
+
     fn handle_downlink(&mut self, inner: &[u8]) -> Result<()> {
-        if ipcpx::is_keepalive_reply(inner, self.vip) {
-            self.health.acknowledge();
-            println!("[ka] 收到网关保活应答");
+        if ipcpx::is_keepalive_reply(inner, self.vip) && self.health.acknowledge() {
+            self.probe_marker = None;
+            println!("[ka] 收到网关保活应答 iplen={} rx={} tx={}", inner.len(), self.stats.rx_bytes, self.stats.tx_bytes);
             return Ok(());
+        }
+        // Bound metadata-only diagnostics. A candidate with no outstanding
+        // sent probe remains business traffic and cannot establish readiness.
+        if self.health.awaiting_reply() && inner.len() >= 28 && inner[9] == 1 && self.icmp_diagnostics < 12 {
+            self.icmp_diagnostics += 1;
+            let header = usize::from(inner[0] & 15) * 4;
+            let icmp_type = inner.get(header).copied();
+            let icmp_code = inner.get(header + 1).copied();
+            println!("[ka-candidate] 未接受ICMP bytes={} iplen={} ihl={} type={:?} code={:?} src={} dst={}",
+                inner.len(), u16::from_be_bytes([inner[2], inner[3]]), inner[0] & 15,
+                icmp_type, icmp_code, format_ip(frame::u32be(inner, 12)), format_ip(frame::u32be(inner, 16)));
         }
         self.stats.rx += 1;
         self.stats.rx_bytes += inner.len();
         match &self.tun {
-            Some(t) => t.write_ipv4(inner)?,
+            Some(_) if self.queued_io => {
+                let mut frame = Vec::with_capacity(4 + inner.len());
+                frame.extend_from_slice(&2u32.to_be_bytes());
+                frame.extend_from_slice(inner);
+                self.down_pending.push(frame)?;
+            }
+            Some(t) => {
+                let started = Instant::now();
+                let result = t.write_ipv4(inner);
+                self.stats.max_downlink_ms = self.stats.max_downlink_ms.max(started.elapsed().as_millis());
+                result?;
+            },
             None => {
                 let proto = if inner.len() > 9 { inner[9] } else { 0 };
                 let src = if inner.len() >= 16 {
@@ -508,7 +675,9 @@ impl TunnelClient {
         self.stats.tx += 1;
         self.stats.tx_bytes += packet.len();
         let frame = ipcpx::encode(packet);
-        let result = self.session.send_raw(Kind::Uplink, &frame);
+        let started = Instant::now();
+        let result = self.session.send_raw(Kind::Uplink, &frame).map_err(|e| Session::channel_error(Kind::Uplink, e));
+        self.stats.max_uplink_ms = self.stats.max_uplink_ms.max(started.elapsed().as_millis());
         if result.is_err() && packet.len() >= 20 {
             println!("[tx-error] len={} proto={} {}→{} 已接收={} 已发送={}",
                 packet.len(), packet[9], format_ip(frame::u32be(packet, 12)),
@@ -519,12 +688,15 @@ impl TunnelClient {
 
     fn print_alive(&self) {
         println!(
-            "[{}] 存活 rx={}({}B) tx={}({}B)",
+            "[{}] 存活 rx={}({}B) tx={}({}B) max_enqueue_or_sync_ms=up:{},down:{} pending_bytes=up:{},down:{} down_peak={}",
             sys::local_hms(),
             self.stats.rx,
             self.stats.rx_bytes,
             self.stats.tx,
-            self.stats.tx_bytes
+            self.stats.tx_bytes,
+            self.stats.max_uplink_ms,
+            self.stats.max_downlink_ms,
+            self.session.pending_bytes(Kind::Uplink), self.down_pending.bytes, self.down_pending.peak
         );
     }
 
@@ -549,18 +721,40 @@ impl TunnelClient {
                     sys::local_hms(), icmp.len(), self.probe_count);
             }
         }
-        // 首帧 TIMQ(type4), 握手后 ~2s(真实节奏)
-        self.send_initial_timq()?;
+        self.control_heartbeat_tick()?;
         self.check_health()?;
-        if now.duration_since(self.last_cmd_hb) >= KEEPALIVE_INTERVAL {
-            self.last_cmd_hb = now;
-            self.session
-                .send_raw(Kind::Command, &make_cmd_heartbeat(&self.cfg.session_token))?;
-            self.timq_seq = self.timq_seq.wrapping_add(5);
-            self.session
-                .send_timq(3, self.timq_seq, &self.cfg.session_token)?;
+        Ok(())
+    }
+
+    fn control_heartbeat_tick(&mut self) -> Result<()> {
+        self.send_initial_timq()?;
+        if self.last_cmd_activity.elapsed() >= COMMAND_IDLE_INTERVAL {
+            self.send_command_heartbeat()?;
+        }
+        if self.last_timq.is_some_and(|last| last.elapsed() >= SESSION_HEARTBEAT_INTERVAL) {
+            self.send_session_heartbeat()?;
         }
         Ok(())
+    }
+
+    fn send_command_heartbeat(&mut self) -> Result<()> {
+        self.session.send_raw(Kind::Command, &make_cmd_heartbeat(&self.cfg.session_token))?;
+        self.last_cmd_activity = Instant::now();
+        Ok(())
+    }
+
+    fn send_session_heartbeat(&mut self) -> Result<()> {
+        let seq = self.timq_seq.wrapping_add(5);
+        self.session.send_timq(3, seq, &self.cfg.session_token)?;
+        self.timq_seq = seq;
+        self.last_timq = Some(Instant::now());
+        Ok(())
+    }
+
+    // Local recovery explicitly probes both controls, independent of periodic timing.
+    fn send_control_heartbeat(&mut self) -> Result<()> {
+        self.send_command_heartbeat()?;
+        self.send_session_heartbeat()
     }
 
     fn send_initial_timq(&mut self) -> Result<()> {
@@ -571,6 +765,7 @@ impl TunnelClient {
                 .unwrap_or(0);
             self.session.send_timq(4, seq, &self.cfg.session_token)?;
             self.timq4_due = None;
+            self.last_timq = Some(Instant::now());
             println!("[up] TIMQ(type4) 已发");
         }
         Ok(())
@@ -580,7 +775,10 @@ impl TunnelClient {
     pub fn cleanup(&mut self) {
         println!("[stats] rx={}包/{}B tx={}包/{}B",
             self.stats.rx, self.stats.rx_bytes, self.stats.tx, self.stats.tx_bytes);
-        self.cleanup_with(netconfig::delete_route);
+        let iface = self.tun.as_ref().map(|t| t.interface_name.clone());
+        self.cleanup_with(|route| {
+            if let Some(iface) = &iface { netconfig::delete_route(route, iface); }
+        });
         println!("[exit] 路由已清理");
     }
 
@@ -597,7 +795,10 @@ impl TunnelClient {
 impl Drop for TunnelClient {
     fn drop(&mut self) {
         // 包括 negotiate/bring_up_device/run 返回 Err 的提前退出路径。
-        self.cleanup_with(netconfig::delete_route);
+        let iface = self.tun.as_ref().map(|t| t.interface_name.clone());
+        self.cleanup_with(|route| {
+            if let Some(iface) = &iface { netconfig::delete_route(route, iface); }
+        });
     }
 }
 
@@ -708,6 +909,68 @@ pub fn build_tcp_syn(src: u32, dst: u32, port: u16, id: u16) -> Vec<u8> {
 mod tests {
     use super::*;
 
+    fn server_command_frame(ty: u32) -> Vec<u8> {
+        let mut f = vec![0u8; CMD_FRAME_LEN];
+        f[..4].copy_from_slice(&MAGIC);
+        f[4..8].copy_from_slice(&ty.to_le_bytes());
+        f
+    }
+
+    fn feed_command_frame(
+        client: &mut TunnelClient,
+        peers: &mut [(Kind, std::net::TcpStream)],
+        ty: u32,
+    ) -> Result<()> {
+        let peer = &mut peers.iter_mut().find(|p| p.0 == Kind::Command).unwrap().1;
+        std::io::Write::write_all(peer, &server_command_frame(ty)).unwrap();
+        client.poll_io(200)
+    }
+
+    #[test]
+    fn server_reset_command_requests_data_channel_recovery() {
+        let mut client = client(&[]);
+        let mut peers = connected_channels(&mut client);
+        let error = feed_command_frame(&mut client, &mut peers, frame::SERVER_RESET_CMD).unwrap_err();
+        assert!(matches!(error, EcError::DataChannel(_)), "{error}");
+        assert!(error.to_string().contains("SERVER_RESET"), "{error}");
+    }
+
+    #[test]
+    fn shutdown_command_requests_rebuild_not_silent_ignore() {
+        let mut client = client(&[]);
+        let mut peers = connected_channels(&mut client);
+        let error = feed_command_frame(&mut client, &mut peers, frame::SHUTDOWN_CMD).unwrap_err();
+        assert!(matches!(error, EcError::DataChannel(_)), "{error}");
+        assert!(error.to_string().contains("SHUTDOWN"), "{error}");
+    }
+
+    #[test]
+    fn ipkick_after_60s_is_a_kick_and_within_60s_is_session_switch() {
+        {
+            let mut client = client(&[]);
+            let mut peers = connected_channels(&mut client);
+            client.session_started = Instant::now() - Duration::from_secs(61);
+            let error = feed_command_frame(&mut client, &mut peers, frame::IPKICK_CMD).unwrap_err();
+            assert!(matches!(error, EcError::Protocol(_)), "{error}");
+            assert!(error.to_string().contains("IPKICK"), "{error}");
+        }
+
+        {
+            let mut client = client(&[]);
+            let mut peers = connected_channels(&mut client);
+            feed_command_frame(&mut client, &mut peers, frame::IPKICK_CMD).unwrap();
+        }
+    }
+
+    #[test]
+    fn informational_server_commands_keep_running() {
+        for ty in [4u32, 5, 6, 7, 9, 10, 11] {
+            let mut target = client(&[]);
+            let mut peers = connected_channels(&mut target);
+            feed_command_frame(&mut target, &mut peers, ty).unwrap();
+        }
+    }
+
     fn client(routes: &[&str]) -> TunnelClient {
         TunnelClient::new(Config {
             host: "127.0.0.1".into(), port: 0,
@@ -770,7 +1033,7 @@ mod tests {
         client.session.port = listener.local_addr().unwrap().port();
         client.session.connect_channel(Kind::Command).unwrap();
         let (mut peer, _) = listener.accept().unwrap();
-        let mut sip = vec![0; 40];
+        let mut sip = [0; 40];
         sip[..4].copy_from_slice(&MAGIC);
         sip[11] = 5;
         sip[12..16].copy_from_slice(&1u32.to_le_bytes());
@@ -794,7 +1057,7 @@ mod tests {
         let (mut session_peer, _) = listener.accept().unwrap();
         client.session.connect_channel(Kind::Command).unwrap();
         let (mut peer, _) = listener.accept().unwrap();
-        let mut sip = vec![0; 40];
+        let mut sip = [0; 40];
         sip[..4].copy_from_slice(&MAGIC);
         sip[8..12].copy_from_slice(&5u32.to_be_bytes());
         sip[12..16].copy_from_slice(&1u32.to_le_bytes());
@@ -829,6 +1092,100 @@ mod tests {
             stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
             (kind, stream)
         }).collect()
+    }
+
+    #[test]
+    fn session_heartbeat_is_independent_of_command_idle_and_follows_registration() {
+        use std::io::Read;
+        use std::os::unix::io::AsRawFd;
+        let mut client = client(&[]);
+        let mut peers = connected_channels(&mut client);
+        let session = &mut peers.iter_mut().find(|p| p.0 == Kind::Session).unwrap().1;
+        // No type3 before type4, even when the command timer is active.
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(session.as_raw_fd(), 0).unwrap());
+        client.timq4_due = Some(Instant::now());
+        client.control_heartbeat_tick().unwrap();
+        let mut wire = [0; 28];
+        session.read_exact(&mut wire).unwrap();
+        assert_eq!(&wire[..8], b"TIMQ\x00\x00\x00\x04");
+        client.last_timq = Some(Instant::now() - Duration::from_secs(5));
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(session.as_raw_fd(), 0).unwrap());
+        client.last_timq = Some(Instant::now() - SESSION_HEARTBEAT_INTERVAL);
+        let seq = client.timq_seq.wrapping_add(5);
+        client.control_heartbeat_tick().unwrap();
+        session.read_exact(&mut wire).unwrap();
+        assert_eq!(wire.as_slice(), crate::fake_tls::make_timq(3, seq, &client.cfg.session_token));
+        // An immediate second tick must not enqueue a duplicate.
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(session.as_raw_fd(), 0).unwrap());
+        let command = &peers.iter().find(|p| p.0 == Kind::Command).unwrap().1;
+        assert!(!sys::poll_readable(command.as_raw_fd(), 0).unwrap());
+    }
+
+    #[test]
+    fn command_heartbeat_waits_for_receive_idle_without_sending_timq() {
+        use std::io::{Read, Write};
+        use std::os::unix::io::AsRawFd;
+        let mut client = client(&[]);
+        let mut peers = connected_channels(&mut client);
+        let command = &mut peers.iter_mut().find(|p| p.0 == Kind::Command).unwrap().1;
+        client.last_cmd_activity = Instant::now() - Duration::from_secs(34);
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(command.as_raw_fd(), 0).unwrap());
+        client.last_cmd_activity = Instant::now() - COMMAND_IDLE_INTERVAL;
+        // Even an incomplete command read resets official-style idle counting.
+        command.write_all(b"AA").unwrap();
+        client.poll_channel(Kind::Command, sys::POLLIN).unwrap();
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(command.as_raw_fd(), 0).unwrap());
+        client.last_cmd_activity = Instant::now() - COMMAND_IDLE_INTERVAL;
+        client.control_heartbeat_tick().unwrap();
+        let mut wire = [0; 68];
+        command.read_exact(&mut wire).unwrap();
+        assert_eq!(wire.as_slice(), make_cmd_heartbeat(&client.cfg.session_token));
+        client.control_heartbeat_tick().unwrap();
+        assert!(!sys::poll_readable(command.as_raw_fd(), 0).unwrap());
+        let session = &peers.iter().find(|p| p.0 == Kind::Session).unwrap().1;
+        assert!(!sys::poll_readable(session.as_raw_fd(), 0).unwrap());
+    }
+
+    #[test]
+    fn congested_uplink_does_not_block_downlink_or_disconnect_detection() {
+        use std::io::Write;
+        let mut client = client(&[]);
+        let mut peers = connected_channels(&mut client);
+        client.session.enable_queued_io().unwrap();
+        let size: i32 = 4096;
+        unsafe { sys::setsockopt(client.session.channel_fd(Kind::Uplink).unwrap(), sys::SOL_SOCKET,
+            0x1001, (&size as *const i32).cast(), 4); }
+        client.session.send_raw(Kind::Uplink, &vec![7; 3 * 1024 * 1024]).unwrap();
+        for _ in 0..20 { client.poll_io(0).unwrap(); }
+        assert!(client.session.pending_bytes(Kind::Uplink) > 0);
+        client.queued_io = true;
+        let now = sys::continuous_now();
+        client.send_health_probe(now).unwrap();
+        client.complete_health_write();
+        assert!(client.probe_marker.is_some());
+        assert_eq!(client.health.tick(now + Duration::from_secs(8)), HealthAction::Wait);
+        let data = build_ping(client.vip, PROBE_DST, 1);
+        peers.iter_mut().find(|p| p.0 == Kind::Downlink).unwrap().1
+            .write_all(&ipcpx::encode(&data)).unwrap();
+        let start = Instant::now();
+        while client.stats.rx == 0 && start.elapsed() < Duration::from_millis(500) {
+            client.poll_io(20).unwrap();
+        }
+        assert_eq!(client.stats.rx, 1);
+        assert!(start.elapsed() < Duration::from_millis(500));
+        peers.iter().find(|p| p.0 == Kind::Session).unwrap().1
+            .shutdown(std::net::Shutdown::Write).unwrap();
+        loop {
+            if let Err(error) = client.poll_io(20) {
+                assert!(error.to_string().contains("sess(t4)")); break;
+            }
+            assert!(start.elapsed() < Duration::from_secs(1));
+        }
     }
 
     #[test]
@@ -970,9 +1327,47 @@ mod tests {
         let mut reply = crate::transform::xor40(&wire[12..]);
         reply[16..20].copy_from_slice(&client.vip.to_be_bytes());
         reply[20] = 0;
+        client.health.sent(sys::continuous_now());
         client.handle_downlink(&reply).unwrap();
+        assert!(client.health.confirmed());
         assert_eq!(client.stats.rx, 0);
         assert_eq!(client.stats.rx_bytes, 0);
+    }
+
+    #[test]
+    fn compatible_replies_confirm_only_outstanding_probes() {
+        for size in [51, 76, 1360] {
+            let mut client = client(&[]); client.vip = 0x02000099;
+            let mut reply = vec![0; size]; reply[0] = 0x45; reply[9] = 1;
+            reply[2..4].copy_from_slice(&(size as u16).to_be_bytes());
+            reply[16..20].copy_from_slice(&client.vip.to_be_bytes());
+            client.handle_downlink(&reply).unwrap();
+            assert!(!client.health.confirmed()); assert_eq!(client.stats.rx, 1);
+            client.health.sent(sys::continuous_now());
+            client.handle_downlink(&reply).unwrap();
+            assert!(client.health.confirmed()); assert_eq!(client.stats.rx, 1);
+        }
+    }
+
+    #[test]
+    fn changed_assignment_requires_full_reconnect() {
+        let mut client = client(&[]);
+        client.session.data_tunnel_tail = 0x02000006u32.swap_bytes();
+        client.lan_ip = 0xac1e01fc;
+        let mut frame = vec![0; 40]; frame[..4].copy_from_slice(&MAGIC);
+        frame[8..12].copy_from_slice(&0x02000006u32.to_be_bytes());
+        frame[16..20].copy_from_slice(&client.lan_ip.to_be_bytes());
+        client.handle_cmd_chunk(&frame).unwrap();
+        frame[11] = 7;
+        assert!(client.handle_cmd_chunk(&frame).unwrap_err().to_string().contains("地址变化"));
+    }
+
+    #[test]
+    fn local_recovery_budget_escalates_without_touching_routes() {
+        let mut client = client(&["192.0.2.0/24"]);
+        client.data_recoveries = 2;
+        assert!(client.recover_data_channels("test").unwrap_err().to_string().contains("过于频繁"));
+        assert!(client.installed_routes.is_empty());
     }
 
     #[test]

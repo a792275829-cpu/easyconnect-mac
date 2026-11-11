@@ -1,2 +1,2 @@
 // 由 macos/build.sh 生成, 请勿手改。
-enum BuildInfo { static let revision = "7ed70a499c83cc1c" }
+enum BuildInfo { static let revision = "b3e0d1e50847629e" }

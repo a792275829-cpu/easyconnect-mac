@@ -231,7 +231,7 @@ pub fn read_fd(fd: i32, buf: &mut [u8]) -> std::io::Result<usize> {
 }
 
 /// TCP fd 一次性配置: TCP_NODELAY(握手三连发按独立分段出网, 与真实客户端一致)
-/// + SO_NOSIGPIPE。
+/// + SO_NOSIGPIPE + 官方相同的 1 MiB 收发缓冲请求。
 pub fn configure_tcp_socket(fd: i32) {
     let one: c_int = 1;
     unsafe {
@@ -239,6 +239,15 @@ pub fn configure_tcp_socket(fd: i32) {
                    &one as *const c_int as *const c_void, 4);
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE,
                    &one as *const c_int as *const c_void, 4);
+        // Best effort: macOS may cap the requested size. Never claim the
+        // effective buffer equals this request or fail an otherwise usable VPN.
+        let buffer_bytes: c_int = 1024 * 1024;
+        for (option, label) in [(0x1001, "SO_SNDBUF"), (0x1002, "SO_RCVBUF")] {
+            if setsockopt(fd, SOL_SOCKET, option,
+                (&buffer_bytes as *const c_int).cast(), 4) != 0 {
+                eprintln!("[socket] {label} 1 MiB 请求失败: {}", last_error());
+            }
+        }
         // Kernel fallback for idle half-open sockets; application echo deadlines
         // still detect data-plane failures while traffic is outstanding.
         setsockopt(fd, SOL_SOCKET, 0x0008 /* SO_KEEPALIVE */,

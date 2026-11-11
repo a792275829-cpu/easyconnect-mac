@@ -35,7 +35,7 @@
 
 **命令通道帧** = AABB + 固定 24B 结构体(HandCmdMsg @0x100117b30,参数布局):
 ```
-+0x04 u32 type      0..15 跳转表(@0x10011b486 附近); 15=HEARTBEAT(L3VPN.log 证实)
++0x04 u32 type      0..15 跳转表(基址 0x10011b48c, 2026-11-11 修正; 详见 §2.20); 15=HEARTBEAT(L3VPN.log 证实)
 +0x08 u32 tapIP     网络字节序(直接喂 inet_ntoa)
 +0x0C u32 enc       1=加密(实测线上 enc:1)
 +0x10 u32 lanIP
@@ -55,8 +55,8 @@ payload                 enc=1 时经 RC4(发送路径 0x10011044e → 0x10015c41
 
 **握手回包长度特征**(_HandleServerReply 的 switch,len=收到字节数):
 - len∈{0,1} → 当作命令通道帧进 HandCmdMsg(tunnel type 0 路径)
-- len==5 / len==6 → tunnel 5/6 的 OK 回包("READ OK"/"SEND OK" 分支 @0x100117601/0x1001176bf)
-- len==7 / len==10 → 校验 *(u32*)(buf+4)==2(@0x100117543)
+- len∈{5,8} → 校验 *(u32*)(buf+4)==2 ==2 → "Server READ OK"(收通道确认)（2026-11-11 修正, 原 len==5/6 记载有误）
+- len∈{6,7} → 校验 *(u32*)(buf+4)==1 ==1 → "Server SEND OK"(发通道确认)；无 len==10 分支；其余长度(含 40B AABB)走 default "type unknown" 但返回 0 继续（0x1001176bf）
 - 其余 → @0x1001176bf
 
 ### 2.3 加密 —— 第三阶段重大修正
@@ -179,7 +179,7 @@ Socket.cpp::MakeTunnel @0x1001154d0 的线上序列,每条隧道(t0/t5/t6)相同
   +0x30..0x3f 16B 会话材料        ← 见 §2.6
   +0x48 u32  type 0/1 → 0xFFFFFFFF; type 2..9 → htonl(通道号)
   ```
-- 隧道类型实际有 6 种:0(cmd), 5/8(收,按 IPC flag 选择), 6/7(发) —— 调用点
+- 隧道类型实际有 6 种:0(cmd), 5/8(发,首连 5/重建 8), 6/7(收,首连 6=RECONNECT/重建 7=NEWCONNECT)（2026-11-11 修正, 旧表把收发写反了；调用点
   0x100109445/0x10010fc3e 的 `testb $0x1` 分支;7/10 号类型对应 _HandleServerReply 的 len==7/10 回包。
 
 </details>
@@ -530,3 +530,19 @@ REA Evidence：`ev_f51a1e3827c123e8a6fe8a4873e5bb1ac3dd7d2701ba2a6bce243185b8f59
 旧解释失效原因：默认 tail=04 偶然匹配之前的 2.0.0.4；会话地址改变后，旧地址或 N-1 均会被拒绝。将网关 LAN IP 作为源地址同样错误。独立成功测试推翻了额外 StartService 授权窗口假设。
 
 实现顺序：t4/t0 → 完整 SEND_IP → +8 tapIP / +16 lanIP → tapIP.swap_bytes() 作为数据尾字段 → t5/t6 确认 → tapIP 作为 utun 和探测源地址。自动登录会话在通道清理后请求登出；外部令牌不自动登出。此轮验证为无 root 的数据往返，系统 utun 与浏览器访问另行验证。
+
+### 2.20 第二轮反汇编修正与服务器命令表（2026-11-11）
+
+完整证据：[reports/rea-official-params-2026-11-10.md](../reports/rea-official-params-2026-11-10.md)（参数）与 [reports/rea-official-protocol-gaps-2026-11-11.md](../reports/rea-official-protocol-gaps-2026-11-11.md)（协议缺口）。对旧结论的修正以本轮为准：
+
+1. **cmd 跳转表基址 = 0x10011b48c**（16×4B 相对偏移；旧记 0x10011b486 偏 6 字节）。type 0=SEND_IP、3=SERVER_RESET(rt+0x891→重建 cmd 隧道)、4=RECOVERED、5/6/7/9=RECONNECTLATER_{IPISBUSY/MEMORYPOOL/SYSTEMISBUSY/CONFLICT}(5/9/10/11 经 NotifyUser 报 UI 错误)、8=SHUTDOWN(返回 -1→重连)、10/11=IPVALID/GROUPIDVALID、14=IPKICK(>60s 踢出置 rt+0x890，≤60s 会话切换静默继续)、15=HEARTBEAT；1/2/12/13→default 无副作用。服务器→客户端主动命令=3/8/14。
+2. **_HandleServerReply 按收到字节数分支**：len∈{0,1}→HandCmdMsg；len∈{5,8}→type==2=READ OK(收)；len∈{6,7}→type==1=SEND OK(发)；无 len==10；其余(含 40B AABB 确认帧)走 default 返回 0。
+3. **隧道类型语义修正**：发=5(首连)/8(重建)，收=6(首连 RECONNECT)/7(重建 NEWCONNECT)（旧表把收发写反）。6/7 的 clientMsg 仅 +0xc 一个字节不同；服务器不区分。ECNative 局部恢复已改用 type 8(上)/7(下)。
+4. **SEND_IP 按 28B 固定头消费，无变长载荷**；"40B"是 MakeTunnel 的 RecvV 确认帧长度。"VIRTUAL_IP"是 SEND_IP handler 发往事件总线(com/sangfor/ssl/L3VPN)的通知标签，非载荷键。utun VIP 链闭环：msg+8(tapip)→RuntimeInfo[0]→SetIp→CLinuxTun+0x4(GetVIP 即读它)。旧记「VIP@+0x10 BE」中 +0x10 官方命名 lanip；日志里 tapip==lanip 是同一语句两次 inet_ntoa(静态缓冲)的打印假象。
+5. **UDP 通道**：udpport 存 rt+0xc；使能位 rt+0x896 默认 0，udpport=0 时官方也不走 UDP。使能后为同一 IPCPX+XOR0x40 帧直接 sendto 网关:udpport，无伪 TLS 层。
+6. **心跳内层 IP 头 +6/+7 = 44 33**（原始字节 `66 c7 46 06 44 33` = movw $0x3344,0x6(%rsi)；旧 Ghidra 反编译的 +0x1a 记录有误）。ECNative 此处发 00 00，网关两者都收。
+7. **参数对照**：官方 t0 心跳 35s(select 计数 >30 且 %5==0)、数据心跳 30s+1s 粒度、断线判定为接收/保活计数而非墙钟、MTU 1400 官方同为硬编码、socket 1MB 收发缓冲+TCP_NODELAY+SO_KEEPALIVE(无细调)。详见 PARAM_AUDIT.md。
+
+ECNative 落地（0.4.19 工作区）：t0 空闲 35s、t4 type3 独立 6s、socket 1MiB 请求、handle_server_command 补 3/8/14/5/9/10/11 处理、局部恢复 type 8/7。
+
+8. **L4/L7、Mline 与退出序列**（第三轮，[reports/rea-official-features-2026-11-11.md](../reports/rea-official-features-2026-11-11.md)）：svc=HTTP/HTTPS 等type=1 L4 资源由 svpnservice 内嵌 TCPModule 承载——本地回环代理（默认 4440）+ LocalSocketChannel↔RemoteSocketChannel 通道对（每通道 CSSL 状态机 + RC4 双 16B 钥）到网关，不写系统 Web 代理；L7 DNS = pf rdr(/etc/pf.anchors/forwarding.sangfor) 重定向 UDP/53 到本地 DNS 代理(5373)；FTP 有 PORT→PASV ALG；kext(sangfor.app.proxy.hook.kext) 做透明接管。Mline = ECAgent 并发 HTTP 探测选最快线路写回 svpnhost + kext 层切换。官方优雅退出 = CSLOGOUT 双向确认 → logout.csp → pf 清理 → 按序停 DNS/L3VPN/TCP 模块 → socket 直接 FIN（无应用层关闭帧）。待证：CSSL 握手逐字段、kext 内核侧、LZO 样本终验（疑 LZO1X raw block）、Mline interval/timeout 消费方。

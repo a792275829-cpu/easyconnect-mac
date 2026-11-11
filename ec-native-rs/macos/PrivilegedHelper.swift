@@ -194,7 +194,8 @@ enum PrivilegedHelper {
                     connection.send(["accepted": false]); return false
                 }
                 lock.lock(); let count = children.count; lock.unlock()
-                guard count < 4 else { connection.send(["accepted": false]); return false }
+                // Workers share system routes and the ECNative hosts block.
+                guard count == 0 else { connection.send(["accepted": false]); return false }
                 let child = Process(); child.executableURL = executable
                 child.arguments = ["--worker", session]
                 child.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/var/root"]

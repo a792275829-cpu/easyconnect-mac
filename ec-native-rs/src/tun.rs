@@ -81,6 +81,13 @@ impl TunnelDevice {
         Err(EcError::NoFreeUnit)
     }
 
+    pub fn set_nonblocking(&self) -> Result<()> {
+        // FIONBIO from the Darwin SDK; preserves the other descriptor flags.
+        let enabled: i32 = 1;
+        if unsafe { sys::ioctl(self.fd, 0x8004667e, &enabled) } < 0 { return Err(sys::last_error().into()); }
+        Ok(())
+    }
+
     pub fn fd(&self) -> i32 {
         self.fd
     }
@@ -89,7 +96,11 @@ impl TunnelDevice {
     /// None = 暂无包/已关闭。
     pub fn read_packet(&self) -> Result<Option<(u32, Vec<u8>)>> {
         let mut buf = vec![0u8; 4 + 65535];
-        let n = sys::read_fd(self.fd, &mut buf).map_err(|e| EcError::Sys("read(tun)".to_string(), e))?;
+        let n = match sys::read_fd(self.fd, &mut buf) {
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(None),
+            Err(e) => return Err(EcError::Sys("read(tun)".to_string(), e)),
+        };
         if n <= 4 {
             return Ok(None);
         }
